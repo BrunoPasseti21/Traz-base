@@ -5791,7 +5791,11 @@ internal sealed partial class MainForm : Form
         PopulateFolderShortcutsMenu(shortcutsItem); // carrega já de cara: a seta de submenu só é pintada quando o DropDown tem itens
         menu.Items.Add(shortcutsItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Opening += (_, _) => copySicPasswordItem.Visible = !string.IsNullOrWhiteSpace(_settings.ProtectedSicPassword);
+        menu.Opening += (_, _) =>
+        {
+            copySicPasswordItem.Visible = !string.IsNullOrWhiteSpace(_settings.ProtectedSicPassword);
+            copySicDynamicPasswordItem.Visible = !string.IsNullOrWhiteSpace(_settings.ProtectedSicDynamicPassword);
+        };
         var closeItem = new ToolStripMenuItem("Fechar", SvgIconLoader.Load("Fechar.svg", 16), (_, _) => TrayExit()) { ForeColor = TrayMenuTheme.Text, ImageScaling = ToolStripItemImageScaling.None };
         menu.Items.Add(closeItem);
         return menu;
