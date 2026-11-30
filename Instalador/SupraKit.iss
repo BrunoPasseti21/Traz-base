@@ -59,14 +59,16 @@ Type: files; Name: "{autodesktop}\Traz Base.lnk"
 Name: "{autoprograms}\SupraKit"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "BrunoPasseti.SupraKit"
 Name: "{autodesktop}\SupraKit"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "BrunoPasseti.SupraKit"; Tasks: desktopicon
 
-[Run]
-; O SupraKit exige privilégios de administrador (manifest requireAdministrator).
-; Inicia automaticamente ao fim da instalação com elevação (UAC).
-Filename: "{app}\{#AppExeName}"; Flags: nowait; WorkingDir: "{app}"
-
 [Code]
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6BB4D28C-AE7D-4627-8F01-CCEA7B3311B5}_is1';
+
+procedure CurStepAfterInstall;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{app}') + '\SupraKit.exe', '', ExpandConstant('{app}'), 1, ewNoWait, ResultCode);
+end;
 
 function InitializeSetup(): Boolean;
 var
