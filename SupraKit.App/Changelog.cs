@@ -4,6 +4,10 @@ internal static class Changelog
 {
     private static readonly IReadOnlyDictionary<string, string[]> Notes = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
+        ["1.0.3"] =
+        [
+            "Iniciar com o Windows: migrado de chave do Registro (Run) para tarefa agendada com privilégios elevados, corrigindo o arranque em máquinas onde o aplicativo exige administrador (a chave Run não iniciava de forma confiável aplicativos elevados).",
+        ],
         ["1.0.2"] =
         [
             "Atualização automática: o aplicativo encerra o próprio processo antes da instalação, evitando que o instalador precise forçar o fechamento (CloseApplications).",

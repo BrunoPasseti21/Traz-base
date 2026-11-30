@@ -5720,29 +5720,31 @@ internal sealed partial class MainForm : Form
         catch { }
 
         // Limpa tarefa legada do Traz Base, se existir.
-        try { RunScheduledTask($"/Delete /TN \"TrazBase\" /F"); } catch { }
+        try { RunScheduledTask("/Delete", "/TN", "TrazBase", "/F"); } catch { }
 
         if (enable)
         {
             var exe = Application.ExecutablePath;
             // /SC ONLOGON = ao fazer logon; /RL HIGHEST = com privilégios elevados (sem prompt de UAC na execução).
-            RunScheduledTask($"/Create /TN \"{taskName}\" /TR \"\\\"{exe}\\\"\" /SC ONLOGON /RL HIGHEST /F");
+            // O caminho do executável é passado com aspas (argv separado) para não quebrar em "Program Files".
+            RunScheduledTask("/Create", "/TN", taskName, "/TR", $"\"{exe}\"", "/SC", "ONLOGON", "/RL", "HIGHEST", "/F");
         }
         else
         {
-            RunScheduledTask($"/Delete /TN \"{taskName}\" /F");
+            RunScheduledTask("/Delete", "/TN", taskName, "/F");
         }
     }
 
-    private static void RunScheduledTask(string arguments)
+    private static void RunScheduledTask(params string[] arguments)
     {
-        var psi = new ProcessStartInfo("schtasks.exe", arguments)
+        var psi = new ProcessStartInfo("schtasks.exe")
         {
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
+        foreach (var argument in arguments) psi.ArgumentList.Add(argument);
         using var process = Process.Start(psi);
         if (process is null) return;
         process.WaitForExit(15000);
