@@ -65,12 +65,12 @@ const
 
 procedure CurStepAfterInstall;
 var
-  BatFile: String;
+  VbsFile: String;
   ResultCode: Integer;
 begin
-  BatFile := ExpandConstant('{tmp}') + '\StartSupraKit.bat';
-  SaveStringToFile(BatFile, '@echo off' + #13#10 + 'start "" /d "' + ExpandConstant('{app}') + '" "SupraKit.exe"', False);
-  Exec(BatFile, '', ExpandConstant('{tmp}'), 1, ewNoWait, ResultCode);
+  VbsFile := ExpandConstant('{tmp}') + '\StartSupraKit.vbs';
+  SaveStringToFile(VbsFile, 'Set WshShell = CreateObject("WScript.Shell")' + #13#10 + 'WshShell.Run ' + Chr(34) + ExpandConstant('{app}') + '\SupraKit.exe' + Chr(34) + ', 0, False', False);
+  Exec(VbsFile, '', ExpandConstant('{tmp}'), 1, ewNoWait, ResultCode);
 end;
 
 function InitializeSetup(): Boolean;
