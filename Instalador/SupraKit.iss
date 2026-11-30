@@ -98,6 +98,6 @@ var
 begin
   ExePath := ExpandConstant('{app}') + '\SupraKit.exe';
   if FileExists(ExePath) then
-    ShellExecuteA(0, 'runas', ExePath, '', ExpandConstant('{app}'), 1);
+    ShellExecuteA(0, 'open', ExePath, '', ExpandConstant('{app}'), 1);
 end;
 
