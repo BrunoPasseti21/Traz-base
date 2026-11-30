@@ -65,9 +65,12 @@ const
 
 procedure CurStepAfterInstall;
 var
+  BatFile: String;
   ResultCode: Integer;
 begin
-  Exec(ExpandConstant('{app}') + '\SupraKit.exe', '', ExpandConstant('{app}'), 1, ewNoWait, ResultCode);
+  BatFile := ExpandConstant('{tmp}') + '\StartSupraKit.bat';
+  SaveStringToFile(BatFile, '@echo off' + #13#10 + 'start "" "' + ExpandConstant('{app}') + '\SupraKit.exe"', False);
+  Exec(BatFile, '', ExpandConstant('{app}'), 1, ewNoWait, ResultCode);
 end;
 
 function InitializeSetup(): Boolean;
