@@ -417,10 +417,10 @@ internal sealed partial class MainForm : Form
         _startWithWindows.CheckedChanged += (_, _) =>
         {
             _settings.StartWithWindows = _startWithWindows.Checked;
-            try { SetStartWithWindowsRegistry(_startWithWindows.Checked); PersistSettings(); }
+            try { SetStartWithWindows(_startWithWindows.Checked); PersistSettings(); }
             catch (Exception ex) { MessageBox.Show(this, $"Não foi possível salvar a preferência de iniciar com o Windows: {ex.Message}", "Erro ao salvar", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         };
-        SetStartWithWindowsRegistry(_settings.StartWithWindows); // settings.json é a fonte da verdade: com a opção ligada, cria/repara a chave com o caminho atual; desligada, garante a remoção
+        SetStartWithWindows(_settings.StartWithWindows); // settings.json é a fonte da verdade: com a opção ligada, cria/repara a tarefa agendada; desligada, garante a remoção
         AppMessageBox.DialogShown += (caption, body) => NotifyIfMinimized(caption, body);
         Activated += (_, _) => FlushPendingRestorePrompt();
         _baseCount.Value = Math.Clamp(_settings.BaseCount, 1, 99);
@@ -5702,17 +5702,50 @@ internal sealed partial class MainForm : Form
         _ = CheckForUpdatesAsync();  // atualização silenciosa: só ajusta o botão "Atualização disponível", sem diálogos
     }
 
-    /// <summary>Registra/remove o SupraKit em HKCU\Software\Microsoft\Windows\CurrentVersion\Run ("Iniciar o SupraKit com o Windows").</summary>
-    private void SetStartWithWindowsRegistry(bool enable)
+    /// <summary>Cria/remove a tarefa agendada "SupraKit" que inicia o aplicativo no logon do Windows com privilégios elevados (Agendador de Tarefas). Substitui o antigo registro em HKCU\...\Run, que não iniciava de forma confiável aplicativos que exigem administrador.</summary>
+    private void SetStartWithWindows(bool enable)
     {
-        using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
-        if (key is null) return;
-        const string valueName = "SupraKit";
-        if (enable) key.SetValue(valueName, $"\"{Application.ExecutablePath}\"");
-        else key.DeleteValue(valueName, throwOnMissingValue: false);
+        const string taskName = "SupraKit";
 
-        // Remove o valor legado do Traz Base para não iniciar duas instâncias após a renomeação.
-        key.DeleteValue("TrazBase", throwOnMissingValue: false);
+        // Limpa entradas legadas no Registro (SupraKit e Traz Base), para não duplicar o arranque.
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+            if (key is not null)
+            {
+                key.DeleteValue("SupraKit", throwOnMissingValue: false);
+                key.DeleteValue("TrazBase", throwOnMissingValue: false);
+            }
+        }
+        catch { }
+
+        // Limpa tarefa legada do Traz Base, se existir.
+        try { RunScheduledTask($"/Delete /TN \"TrazBase\" /F"); } catch { }
+
+        if (enable)
+        {
+            var exe = Application.ExecutablePath;
+            // /SC ONLOGON = ao fazer logon; /RL HIGHEST = com privilégios elevados (sem prompt de UAC na execução).
+            RunScheduledTask($"/Create /TN \"{taskName}\" /TR \"\\\"{exe}\\\"\" /SC ONLOGON /RL HIGHEST /F");
+        }
+        else
+        {
+            RunScheduledTask($"/Delete /TN \"{taskName}\" /F");
+        }
+    }
+
+    private static void RunScheduledTask(string arguments)
+    {
+        var psi = new ProcessStartInfo("schtasks.exe", arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        using var process = Process.Start(psi);
+        if (process is null) return;
+        process.WaitForExit(15000);
     }
 
     private void RefreshTrayMenuTheme()
