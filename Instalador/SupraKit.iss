@@ -60,10 +60,12 @@ Name: "{autoprograms}\SupraKit"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{
 Name: "{autodesktop}\SupraKit"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "BrunoPasseti.SupraKit"; Tasks: desktopicon
 
 ; O SupraKit exige privilégios de administrador (manifest requireAdministrator).
-; Não inicia automaticamente ao fim da instalação para evitar erro de elevação.
-; O usuário inicia pelo atalho do menu Iniciar (elevação via UAC pelo manifesto).
+; Inicia automaticamente ao fim da instalação com elevação (UAC) via ShellExecute + runas.
 
 [Code]
+function ShellExecuteA(hwnd: HWND; lpOperation, lpFile, lpParameters, lpDirectory: string; nShowCmd: Integer): Integer;
+  external 'ShellExecuteA@shell32.dll stdcall';
+
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6BB4D28C-AE7D-4627-8F01-CCEA7B3311B5}_is1';
 
@@ -89,3 +91,13 @@ begin
     end;
   end;
 end;
+
+procedure CurStepAfterInstall;
+var
+  ExePath: String;
+begin
+  ExePath := ExpandConstant('{app}') + '\SupraKit.exe';
+  if FileExists(ExePath) then
+    ShellExecuteA(0, 'runas', ExePath, '', ExpandConstant('{app}'), 1);
+end;
+
