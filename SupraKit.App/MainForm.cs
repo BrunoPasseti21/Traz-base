@@ -1591,6 +1591,20 @@ internal sealed partial class MainForm : Form
         RefreshSqlShortcutList();
     }
 
+    /// <summary>Copia texto para a área de transferência com tentativas, pois o Windows pode bloquear a área de transferência momentaneamente (ExternalException 0x800401D0).</summary>
+    private static void SetClipboardTextWithRetry(string text)
+    {
+        const int maxAttempts = 5;
+        for (var attempt = 0; attempt < maxAttempts; attempt++)
+        {
+            try { Clipboard.SetText(text); return; }
+            catch (ExternalException) when (attempt < maxAttempts - 1)
+            {
+                Thread.Sleep(50);
+            }
+        }
+    }
+
     private void CopySqlToClipboard(SqlShortcut? sql, bool fromTray)
     {
         if (sql is null)
@@ -1601,7 +1615,7 @@ internal sealed partial class MainForm : Form
         }
         try
         {
-            Clipboard.SetText(sql.Content);
+            SetClipboardTextWithRetry(sql.Content);
             if (fromTray)
                 ShowBackgroundNotification("Copiar SQL", $"\"{sql.Title}\" copiado para a área de transferência.");
             else
@@ -6031,7 +6045,7 @@ internal sealed partial class MainForm : Form
         }
         try
         {
-            Clipboard.SetText(password);
+            SetClipboardTextWithRetry(password);
             ShowBackgroundNotification("Copiar senha padrão SIC", "Senha copiada para a área de transferência.\n(Atalho: Ctrl+Alt+C)");
         }
         catch (Exception ex)
@@ -6053,7 +6067,7 @@ internal sealed partial class MainForm : Form
             var now = DateTime.Now;
             // Conta: dia (1-31) × hora (0-23) × 13 — ignora minutos e segundos, igual ao SupraAgil.
             var suffix = (now.Day * now.Hour * 13).ToString(CultureInfo.InvariantCulture);
-            Clipboard.SetText(prefix + suffix);
+            SetClipboardTextWithRetry(prefix + suffix);
             ShowBackgroundNotification("Copiar senha padrão Empresa", "Senha copiada para a área de transferência.\n(Atalho: Ctrl+Alt+X)");
         }
         catch (Exception ex)
