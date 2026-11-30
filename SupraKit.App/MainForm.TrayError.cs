@@ -32,15 +32,12 @@ internal sealed partial class MainForm
         using (var graphics = Graphics.FromImage(bitmap))
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
             graphics.Clear(Color.Transparent);
-            if (Icon is not null) graphics.DrawIcon(Icon, new Rectangle(4, 0, 24, 23));
-            using var outline = new Pen(Color.White, 6) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-            using var cross = new Pen(Color.FromArgb(220, 38, 38), 3) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-            foreach (var pen in new[] { outline, cross })
-            {
-                graphics.DrawLine(pen, 12, 24, 20, 30);
-                graphics.DrawLine(pen, 20, 24, 12, 30);
-            }
+            if (Icon is not null) graphics.DrawIcon(Icon, new Rectangle(5, 0, 22, 22));
+            using var errorImage = SvgIconLoader.Load("Erro.svg", 10);
+            graphics.DrawImage(errorImage, new Rectangle(11, 22, 10, 10));
         }
         var handle = bitmap.GetHicon();
         try
