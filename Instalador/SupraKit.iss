@@ -59,8 +59,9 @@ Type: files; Name: "{autodesktop}\Traz Base.lnk"
 Name: "{autoprograms}\SupraKit"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "BrunoPasseti.SupraKit"
 Name: "{autodesktop}\SupraKit"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "BrunoPasseti.SupraKit"; Tasks: desktopicon
 
-[Run]
-Filename: "{app}\{#AppExeName}"; Flags: nowait runasoriginaluser
+; O SupraKit exige privilégios de administrador (manifest requireAdministrator).
+; Não inicia automaticamente ao fim da instalação para evitar erro de elevação.
+; O usuário inicia pelo atalho do menu Iniciar (elevação via UAC pelo manifesto).
 
 [Code]
 const
