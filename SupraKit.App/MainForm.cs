@@ -4855,6 +4855,19 @@ internal sealed partial class MainForm : Form
 
     private async Task StartFlowAsync()
     {
+        if (_running || _searchBaseActive) return;
+        SetSearchBaseError(false);
+        _searchBaseActive = true;
+        try { await StartFlowCoreAsync(); }
+        catch (Exception ex)
+        {
+            FlowNotify("Falha ao buscar base", ex.Message, error: true);
+        }
+        finally { _searchBaseActive = false; }
+    }
+
+    private async Task StartFlowCoreAsync()
+    {
         if (_running) return;
         try
         {
@@ -5625,6 +5638,11 @@ internal sealed partial class MainForm : Form
     private void RefreshTrayTooltip()
     {
         if (_notifyIcon is null) return;
+        if (_searchBaseError)
+        {
+            _notifyIcon.Text = "SupraKit - Erro ao buscar base. Abra a janela para ver os detalhes.";
+            return;
+        }
         if (!ShouldShowTrayIcon())
         {
             if (_notifyIcon.Text != "SupraKit") _notifyIcon.Text = "SupraKit";
@@ -5862,6 +5880,7 @@ internal sealed partial class MainForm : Form
 
     private void FlowNotify(string caption, string message, bool error = false)
     {
+        if (error && _searchBaseActive && IsAppInBackground()) SetSearchBaseError(true);
         if (error)
         {
             var path = AppLogger.FilePath;
@@ -5888,6 +5907,7 @@ internal sealed partial class MainForm : Form
         var sl = _traySlBox?.Text.Trim() ?? "";
         if (sl.Length == 0 || sl.Any(c => !char.IsAsciiDigit(c)))
         {
+            SetSearchBaseError(true);
             ShowBackgroundNotification("Buscar base", "Digite um número de SL válido (apenas dígitos) para iniciar.");
             return;
         }
@@ -6434,6 +6454,7 @@ internal sealed partial class MainForm : Form
 
     private void RestoreFromMinimized()
     {
+        SetSearchBaseError(false);
         if (!Visible) Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         BringToFront();
