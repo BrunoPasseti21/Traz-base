@@ -69,8 +69,8 @@ var
   ResultCode: Integer;
 begin
   BatFile := ExpandConstant('{tmp}') + '\StartSupraKit.bat';
-  SaveStringToFile(BatFile, '@echo off' + #13#10 + 'start "" "' + ExpandConstant('{app}') + '\SupraKit.exe"', False);
-  Exec(BatFile, '', ExpandConstant('{app}'), 1, ewNoWait, ResultCode);
+  SaveStringToFile(BatFile, '@echo off' + #13#10 + 'start "" /d "' + ExpandConstant('{app}') + '" "SupraKit.exe"', False);
+  Exec(BatFile, '', ExpandConstant('{tmp}'), 1, ewNoWait, ResultCode);
 end;
 
 function InitializeSetup(): Boolean;
