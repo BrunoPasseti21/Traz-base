@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.Win32;
 using System.Globalization;
@@ -414,13 +414,35 @@ internal sealed partial class MainForm : Form
             catch (Exception ex) { MessageBox.Show(this, $"Não foi possível salvar a preferência de segundo plano: {ex.Message}", "Erro ao salvar", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         };
         _startWithWindows.Checked = _settings.StartWithWindows;
+        var updatingStartupPreference = false;
         _startWithWindows.CheckedChanged += (_, _) =>
         {
-            _settings.StartWithWindows = _startWithWindows.Checked;
-            try { SetStartWithWindows(_startWithWindows.Checked); PersistSettings(); }
-            catch (Exception ex) { MessageBox.Show(this, $"Não foi possível salvar a preferência de iniciar com o Windows: {ex.Message}", "Erro ao salvar", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            if (updatingStartupPreference) return;
+            var previous = _settings.StartWithWindows;
+            try
+            {
+                SetStartWithWindows(_startWithWindows.Checked);
+                _settings.StartWithWindows = _startWithWindows.Checked;
+                PersistSettings();
+            }
+            catch (Exception ex)
+            {
+                _settings.StartWithWindows = previous;
+                updatingStartupPreference = true;
+                try { _startWithWindows.Checked = previous; }
+                finally { updatingStartupPreference = false; }
+                AppLogger.Error("Inicialização com o Windows", "Falha ao alterar a preferência", ex);
+                MessageBox.Show(this, $"Não foi possível salvar a preferência de iniciar com o Windows: {ex.Message}", "Erro ao salvar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         };
-        SetStartWithWindows(_settings.StartWithWindows); // settings.json é a fonte da verdade: com a opção ligada, cria/repara a tarefa agendada; desligada, garante a remoção
+        try { SetStartWithWindows(_settings.StartWithWindows); }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Inicialização com o Windows", "Falha ao reparar a tarefa agendada", ex);
+            Shown += (_, _) => MessageBox.Show(this,
+                $"Não foi possível configurar a inicialização com o Windows: {ex.Message}\n\nTente marcar a opção novamente nas configurações.",
+                "Inicialização com o Windows", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
         AppMessageBox.DialogShown += (caption, body) => NotifyIfMinimized(caption, body);
         Activated += (_, _) => FlushPendingRestorePrompt();
         _baseCount.Value = Math.Clamp(_settings.BaseCount, 1, 99);
@@ -5737,49 +5759,16 @@ internal sealed partial class MainForm : Form
     /// <summary>Cria/remove a tarefa agendada "SupraKit" que inicia o aplicativo no logon do Windows com privilégios elevados (Agendador de Tarefas). Substitui o antigo registro em HKCU\...\Run, que não iniciava de forma confiável aplicativos que exigem administrador.</summary>
     private void SetStartWithWindows(bool enable)
     {
-        const string taskName = "SupraKit";
+        WindowsStartup.SetEnabled(enable, Application.ExecutablePath);
 
-        // Limpa entradas legadas no Registro (SupraKit e Traz Base), para não duplicar o arranque.
+        // Só remove as entradas legadas depois de configurar a tarefa com sucesso.
         try
         {
-            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
-            if (key is not null)
-            {
-                key.DeleteValue("SupraKit", throwOnMissingValue: false);
-                key.DeleteValue("TrazBase", throwOnMissingValue: false);
-            }
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true);
+            key?.DeleteValue("SupraKit", throwOnMissingValue: false);
+            key?.DeleteValue("TrazBase", throwOnMissingValue: false);
         }
-        catch { }
-
-        // Limpa tarefa legada do Traz Base, se existir.
-        try { RunScheduledTask("/Delete", "/TN", "TrazBase", "/F"); } catch { }
-
-        if (enable)
-        {
-            var exe = Application.ExecutablePath;
-            // /SC ONLOGON = ao fazer logon; /RL HIGHEST = com privilégios elevados (sem prompt de UAC na execução).
-            // O caminho do executável é passado com aspas (argv separado) para não quebrar em "Program Files".
-            RunScheduledTask("/Create", "/TN", taskName, "/TR", $"\"{exe}\"", "/SC", "ONLOGON", "/RL", "HIGHEST", "/F");
-        }
-        else
-        {
-            RunScheduledTask("/Delete", "/TN", taskName, "/F");
-        }
-    }
-
-    private static void RunScheduledTask(params string[] arguments)
-    {
-        var psi = new ProcessStartInfo("schtasks.exe")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        foreach (var argument in arguments) psi.ArgumentList.Add(argument);
-        using var process = Process.Start(psi);
-        if (process is null) return;
-        process.WaitForExit(15000);
+        catch (Exception ex) { AppLogger.Error("Inicialização com o Windows", "Falha ao remover entradas legadas", ex); }
     }
 
     private void RefreshTrayMenuTheme()

@@ -121,3 +121,5 @@ Versões anteriores permitiam apontar para arquivos `.sql` externos (`ScriptArqE
 - Para levar a configuração a outra máquina: copie `settings.json` e marque novamente "Salvar senha" no destino — a senha protegida por DPAPI **não** é portátil entre máquinas/contas (grave-a novamente).
 - `settings.json` pode conter comandos SQL de negócio: trate-o como dado interno.
 - Nunca commite `settings.json` (o `.gitignore` não o cobre porque ele fica fora do repositório, em `%APPDATA%`).
+
+A tarefa de inicialização usa a sessão interativa do usuário que ativou a opção, com privilégios elevados, diretório de trabalho da instalação, execução permitida na bateria e sem limite de duração. Falhas ao registrar a tarefa são exibidas e registradas no log; a preferência só é salva depois do registro bem-sucedido. Ao abrir o aplicativo, a tarefa é recriada conforme a preferência salva para reparar configurações antigas.
