@@ -115,11 +115,7 @@ internal sealed class AppMessageDialog : Form
         var messageAreaHeight = Math.Max(messageHeight + 28, 72);
         ClientSize = new Size(560, 44 + messageAreaHeight + 62 + 2);
         FormBorderStyle = FormBorderStyle.None;
-        StartPosition = FormStartPosition.Manual;
-        var screen = ownerControl is not null ? Screen.FromControl(ownerControl) : Screen.FromHandle(owner?.Handle ?? IntPtr.Zero);
-        Location = new Point(
-            screen.WorkingArea.Left + Math.Max(0, (screen.WorkingArea.Width - ClientSize.Width) / 2),
-            screen.WorkingArea.Top + Math.Max(0, (screen.WorkingArea.Height - ClientSize.Height) / 2));
+        DialogPositioning.UseMouseMonitor(this);
         ShowInTaskbar = false;
         MinimizeBox = false;
         MaximizeBox = false;
@@ -328,11 +324,7 @@ internal sealed class PickBaseDialog : Form
 
         ClientSize = new Size(560, 400);
         FormBorderStyle = FormBorderStyle.None;
-        StartPosition = FormStartPosition.Manual;
-        var screen = ownerControl is not null ? Screen.FromControl(ownerControl) : Screen.FromHandle(owner?.Handle ?? IntPtr.Zero);
-        Location = new Point(
-            screen.WorkingArea.Left + Math.Max(0, (screen.WorkingArea.Width - ClientSize.Width) / 2),
-            screen.WorkingArea.Top + Math.Max(0, (screen.WorkingArea.Height - ClientSize.Height) / 2));
+        DialogPositioning.UseMouseMonitor(this);
         ShowInTaskbar = false;
         MinimizeBox = false;
         MaximizeBox = false;

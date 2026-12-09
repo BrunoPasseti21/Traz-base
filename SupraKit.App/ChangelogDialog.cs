@@ -26,10 +26,7 @@ internal sealed class ChangelogDialog : Form
         ClientSize = new Size(ClientWidth, ClientHeight);
         Text = $"Novidades — Versão {version.ToString(3)}";
 
-        var screen = Screen.FromHandle(owner.Handle);
-        Location = new Point(
-            screen.WorkingArea.Left + Math.Max(0, (screen.WorkingArea.Width - ClientSize.Width) / 2),
-            screen.WorkingArea.Top + Math.Max(0, (screen.WorkingArea.Height - ClientSize.Height) / 2));
+        DialogPositioning.UseMouseMonitor(this);
 
         var surface = new Panel { Dock = DockStyle.Fill, BackColor = background };
         Controls.Add(surface);

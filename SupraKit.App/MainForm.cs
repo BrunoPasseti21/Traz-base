@@ -5164,15 +5164,10 @@ internal sealed partial class MainForm : Form
         var headerColor = dark ? Color.FromArgb(28, 35, 47) : Color.FromArgb(31, 111, 235);
         var foreground = dark ? Color.FromArgb(232, 237, 245) : Ink;
         var border = dark ? Color.FromArgb(57, 68, 84) : Color.FromArgb(208, 217, 230);
-        var dialogLocation = new Point(
-            Screen.FromControl(this).WorkingArea.Left + Math.Max(0, (Screen.FromControl(this).WorkingArea.Width - 650) / 2),
-            Screen.FromControl(this).WorkingArea.Top + Math.Max(0, (Screen.FromControl(this).WorkingArea.Height - 460) / 2));
-
         using var dialog = new Form
         {
             Text = title,
             Size = new Size(650, 460),
-            Location = dialogLocation,
             StartPosition = FormStartPosition.Manual,
             FormBorderStyle = FormBorderStyle.None,
             MinimizeBox = false,
@@ -5181,6 +5176,7 @@ internal sealed partial class MainForm : Form
             BackColor = border,
             Padding = new Padding(1)
         };
+        DialogPositioning.UseMouseMonitor(dialog);
         dialog.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = background });
 
         var clientWidth = dialog.ClientSize.Width - 2;
