@@ -2,33 +2,46 @@ name: Atualizar manifest de versão
 
 on:
   release:
-    types: [published]
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Tag da release publicada (ex. v1.0.3)
+        required: true
 
 permissions:
   contents: write
 
 jobs:
   atualizar-manifest:
+    if: github.event_name == 'workflow_dispatch' || (!github.event.release.draft && !github.event.release.prerelease)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout (main)
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Atualizar version.json
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           VERSIO="${TAG#v}"
           URL="https://github.com/${REPO}/releases/download/${TAG}/SupraKit-Setup.exe"
-          # Ao republicar a MESMA versão, preserva a tag de rebuild (r2, r3...) para que
-          # o app ofereça a atualização mesmo sem mudança no número da versão.
-          OLD_VERSION=$(jq -r '.version // ""' version.json)
-          OLD_TAG=$(jq -r '.tag // ""' version.json)
-          if [ "$VERSIO" = "$OLD_VERSION" ]; then TAG_VALUE="$OLD_TAG"; else TAG_VALUE=""; fi
+          # A tag precisa coincidir com a compilada no instalador dessa release.
+          git show "refs/tags/${TAG}:SupraKit.App/SupraKit.App.csproj" > /tmp/release-project.xml
+          TAG_VALUE=$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("/tmp/release-project.xml").findtext(".//UpdateTag", "").strip())')
+          test -n "$TAG_VALUE"
+          OLD_VERSION=$(jq -r '.version // "0.0.0"' version.json)
+          export VERSIO OLD_VERSION
+          # Editar notas de uma release antiga não deve regredir o manifesto.
+          if ! python3 -c 'import os, sys; v=lambda s: tuple(map(int, s.split("."))) + (0,) * (4-len(s.split("."))); sys.exit(0 if v(os.environ["VERSIO"]) >= v(os.environ["OLD_VERSION"]) else 1)'; then
+            echo "Release antiga; manifesto preservado."
+            exit 0
+          fi
           jq -n --arg version "$VERSIO" --arg tag "$TAG_VALUE" --arg installerUrl "$URL" \
             '{version: $version, tag: $tag, installerUrl: $installerUrl}' > version.json
           git config user.name "github-actions[bot]"

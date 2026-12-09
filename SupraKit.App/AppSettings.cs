@@ -51,6 +51,7 @@ internal sealed class AppSettings
     /// <summary>Versão cuja instalação foi iniciada; permite avisar o resultado na próxima abertura.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PendingUpdateVersion { get; set; }
+    public string? PendingUpdateTag { get; set; }
     public string? ProtectedFirebirdPassword { get; set; }
     public string? ProtectedSicPassword { get; set; }
     public string? ProtectedSicDynamicPassword { get; set; }

@@ -826,15 +826,16 @@ internal sealed partial class MainForm : Form
         {
             var update = await GitHubReleaseUpdater.CheckAsync(GetCurrentVersion(), GitHubReleaseUpdater.GetCurrentUpdateTag());
             if (update is null || IsDisposed) return;
-            if (_updateButton.Tag is ReleaseUpdate shown && shown.Version == update.Version) return; // já exibida; sem piscar a UI
+            if (_updateButton.Tag is ReleaseUpdate shown && shown == update) return; // já exibida; sem piscar a UI
             _updateButton.Text = $"Atualização disponível · v{update.Version}";
             _updateButton.Tag = update;
             _updateRow.Visible = true;
             _menuToolTip.SetToolTip(_updateButton, $"Atualização disponível: versão {update.Version}. Clique para instalar.");
             SetMenuExpanded(_menuExpanded);
-            if (!string.Equals(_updateNotifiedVersion, update.Version, StringComparison.OrdinalIgnoreCase))
+            var updateIdentity = $"{update.Version}/{update.UpdateTag}";
+            if (!string.Equals(_updateNotifiedVersion, updateIdentity, StringComparison.OrdinalIgnoreCase))
             {
-                _updateNotifiedVersion = update.Version;
+                _updateNotifiedVersion = updateIdentity;
                 ShowBackgroundNotification("Atualização disponível", $"A versão {update.Version} está pronta para download.\n(Clique aqui para abrir o SupraKit e atualizar).");
             }
         }
@@ -870,10 +871,12 @@ internal sealed partial class MainForm : Form
     {
         var pending = _settings.PendingUpdateVersion;
         if (string.IsNullOrWhiteSpace(pending)) return;
+        var pendingTag = _settings.PendingUpdateTag;
         _settings.PendingUpdateVersion = null;
+        _settings.PendingUpdateTag = null;
         try { _settings.Save(); } catch { /* best-effort */ }
 
-        if (Version.TryParse(pending, out var target) && GetCurrentVersion() >= target)
+        if (GitHubReleaseUpdater.IsUpdateApplied(GetCurrentVersion(), GitHubReleaseUpdater.GetCurrentUpdateTag(), pending, pendingTag))
             ShowBackgroundNotification("Atualização concluída",
                 $"O SupraKit foi atualizado para a versão {GetCurrentVersion().ToString(3)}.",
                 ToastNotifier.NotificationSound.Success);
@@ -914,6 +917,7 @@ internal sealed partial class MainForm : Form
             // Registrado antes de iniciar o instalador: na próxima abertura o app informa
             // se a versão foi realmente aplicada ou se a instalação falhou.
             _settings.PendingUpdateVersion = update.Version;
+            _settings.PendingUpdateTag = update.UpdateTag;
             _settings.Save();
 
             // O app encerra o próprio processo (kill) antes da instalação, para que o atualizador
@@ -945,6 +949,7 @@ internal sealed partial class MainForm : Form
             _downloadingUpdate = false;
             _updateInstallInProgress = false;
             _settings.PendingUpdateVersion = null;
+            _settings.PendingUpdateTag = null;
             try { _settings.Save(); } catch { /* best-effort */ }
             _updateButton.Enabled = true;
             UpdateDownloadButtonText();

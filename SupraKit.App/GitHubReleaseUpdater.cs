@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace SupraKit.App;
 
-internal sealed record ReleaseUpdate(string Version, Uri InstallerUri);
+internal sealed record ReleaseUpdate(string Version, Uri InstallerUri, string? UpdateTag = null);
 
 internal static class GitHubReleaseUpdater
 {
@@ -36,7 +36,7 @@ internal static class GitHubReleaseUpdater
 
     public static async Task<ReleaseUpdate?> CheckAsync(Version currentVersion, string? currentUpdateTag)
     {
-        using var response = await Client.GetAsync(VersionManifestUrl);
+        using var response = await Client.GetAsync($"{VersionManifestUrl}?check={Guid.NewGuid():N}");
         response.EnsureSuccessStatusCode();
         var json = await response.Content.ReadAsStringAsync();
         return ParseVersionManifest(json, currentVersion, currentUpdateTag);
@@ -54,6 +54,8 @@ internal static class GitHubReleaseUpdater
         if (!root.TryGetProperty("version", out var versionElement)) return null;
         var versionText = versionElement.GetString()?.TrimStart('v', 'V');
         if (!Version.TryParse(versionText, out var latest)) return null;
+        latest = NormalizeVersion(latest);
+        currentVersion = NormalizeVersion(currentVersion);
 
         var manifestTag = root.TryGetProperty("tag", out var tagElement)
             ? tagElement.GetString()?.Trim()
@@ -70,7 +72,18 @@ internal static class GitHubReleaseUpdater
         if (installerUri.Scheme != Uri.UriSchemeHttps) return null;
         if (!installerUri.AbsolutePath.EndsWith("Setup.exe", StringComparison.OrdinalIgnoreCase)) return null;
 
-        return new ReleaseUpdate(latest.ToString(), installerUri);
+        return new ReleaseUpdate(latest.ToString(latest.Revision == 0 ? 3 : 4), installerUri, manifestTag);
+    }
+
+    private static Version NormalizeVersion(Version version) =>
+        new(version.Major, version.Minor, Math.Max(0, version.Build), Math.Max(0, version.Revision));
+
+    internal static bool IsUpdateApplied(Version currentVersion, string? currentTag, string targetVersion, string? targetTag)
+    {
+        if (!Version.TryParse(targetVersion, out var target)) return false;
+        var comparison = NormalizeVersion(currentVersion).CompareTo(NormalizeVersion(target));
+        return comparison > 0 || (comparison == 0 &&
+            (string.IsNullOrWhiteSpace(targetTag) || string.Equals(currentTag, targetTag, StringComparison.OrdinalIgnoreCase)));
     }
 
     internal static ReleaseUpdate? ParseLatestRelease(string json, Version currentVersion)

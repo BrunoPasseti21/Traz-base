@@ -185,6 +185,39 @@ public sealed class GitHubReleaseUpdaterTests
         Assert.IsNull(GitHubReleaseUpdater.ParseVersionManifest(json, new Version(0, 9, 8), "r1"));
     }
 
+    [TestMethod]
+    public void ParseVersionManifest_RebuildUsesAssemblyVersionAndStopsAfterInstall()
+    {
+        const string json = """{ "version": "1.0.3", "tag": "r2", "installerUrl": "https://example.com/SupraKit-Setup.exe" }""";
+
+        var update = GitHubReleaseUpdater.ParseVersionManifest(json, new Version(1, 0, 3, 0), "r1");
+
+        Assert.IsNotNull(update);
+        Assert.AreEqual("r2", update.UpdateTag);
+        Assert.IsNull(GitHubReleaseUpdater.ParseVersionManifest(json, new Version(1, 0, 3, 0), "r2"));
+        Assert.IsNotNull(GitHubReleaseUpdater.ParseVersionManifest(json, new Version(1, 0, 3, 0), null));
+        Assert.IsNull(GitHubReleaseUpdater.ParseVersionManifest(json, new Version(1, 0, 4, 0), "r1"));
+    }
+
+    [TestMethod]
+    public void ParseVersionManifest_EqualAssemblyVersionWithoutTagIsNotAnUpdate()
+    {
+        const string json = """{ "version": "1.0.3", "installerUrl": "https://example.com/SupraKit-Setup.exe" }""";
+        Assert.IsNull(GitHubReleaseUpdater.ParseVersionManifest(json, new Version(1, 0, 3, 0), "r1"));
+    }
+
+    [TestMethod]
+    public void IsUpdateApplied_RequiresRebuildTagWhenVersionIsUnchanged()
+    {
+        var current = new Version(1, 0, 3, 0);
+        Assert.IsFalse(GitHubReleaseUpdater.IsUpdateApplied(current, "r1", "1.0.3", "r2"));
+        Assert.IsFalse(GitHubReleaseUpdater.IsUpdateApplied(current, null, "1.0.3", "r2"));
+        Assert.IsTrue(GitHubReleaseUpdater.IsUpdateApplied(current, "r2", "1.0.3", "r2"));
+        Assert.IsTrue(GitHubReleaseUpdater.IsUpdateApplied(current, "r2", "1.0.3", null));
+        Assert.IsTrue(GitHubReleaseUpdater.IsUpdateApplied(new Version(1, 0, 4, 0), "r1", "1.0.3", "r2"));
+        Assert.IsFalse(GitHubReleaseUpdater.IsUpdateApplied(current, "r2", "1.0.4", "r2"));
+    }
+
     private static string ReleaseJson(string tag, params (string Name, string Url)[] assets)
     {
         var assetJson = string.Join(",", assets.Select(asset =>

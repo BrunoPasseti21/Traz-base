@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File Instalador/Compilar-Instalador.ps1
 
 ### Regenerar a mesma versão (republish)
 
-Quando for precisar gerar de novo uma versão já publicada (por exemplo, para corrigir um bug sem mudar `X.Y.Z`), incremente o `<UpdateTag>` em `SupraKit.App/SupraKit.App.csproj` (ex.: `r1` → `r2`) e o campo `tag` de `version.json` com o mesmo valor. A tag fica compilada no executável como metadado de assembly; o app compara as duas e oferece a atualização mesmo com a versão igual. Instalações novas já nascem com a tag correta e não entram em looping. O workflow só apaga a tag quando a versão publicada é diferente da atual.
+Quando for precisar gerar de novo uma versão já publicada (por exemplo, para corrigir um bug sem mudar `X.Y.Z`), incremente o `<UpdateTag>` em `SupraKit.App/SupraKit.App.csproj` (ex.: `r1` → `r2`) e o campo `tag` de `version.json` com o mesmo valor. Compile o instalador a partir desse código e faça a tag Git da release apontar para esse mesmo commit. Substitua o asset `SupraKit-Setup.exe` antes de atualizar o manifesto. O workflow lê o `UpdateTag` do projeto na tag Git da release ao publicar ou editar a release; depois de substituir um asset, também é possível executá-lo manualmente informando `release_tag`. A tag fica compilada no executável como metadado de assembly; o app compara as duas e oferece a atualização mesmo com a versão igual. Após instalar, a tag correspondente impede novas ofertas da mesma reconstrução. A confirmação de sucesso também verifica essa tag.
 
 A versão exibida no aplicativo vem do `AssemblyVersion` (`GetName().Version`), no formato `X.Y.Z`.
 
