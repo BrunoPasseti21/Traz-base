@@ -5007,7 +5007,7 @@ internal sealed partial class MainForm : Form
                 if (newDestination is not null)
                 {
                     var firstName = GetFirstWord(newDestination);
-                    var sanitized = SanitizeFolderName(firstName);
+                    var sanitized = BaseOperationRules.SanitizeFolderName(firstName);
                     if (string.IsNullOrWhiteSpace(sanitized))
                     {
                         Log("O primeiro nome retornado contém caracteres inválidos para pasta; a renomeação foi ignorada.");
@@ -6626,21 +6626,6 @@ internal sealed partial class MainForm : Form
             if (char.IsWhiteSpace(trimmed[i])) { index = i; break; }
         }
         return index < 0 ? trimmed : trimmed[..index];
-    }
-
-    private static string SanitizeFolderName(string name)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        var builder = new System.Text.StringBuilder(name.Length);
-        foreach (var character in name.Trim())
-        {
-            if (char.IsWhiteSpace(character)) builder.Append(' ');
-            else if (Array.IndexOf(invalid, character) < 0 && character != '\\' && character != '/') builder.Append(character);
-        }
-        var result = builder.ToString();
-        while (result.Contains("  ", StringComparison.Ordinal)) result = result.Replace("  ", " ");
-        result = result.Trim().TrimEnd('.', ' ');
-        return result;
     }
 
     private async Task ShowVersionAsync(string database, CancellationToken token)

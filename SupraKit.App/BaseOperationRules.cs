@@ -9,6 +9,17 @@ internal enum ExistingDestinationAction
 
 internal static class BaseOperationRules
 {
+    internal static string SanitizeFolderName(string name)
+    {
+        var builder = new System.Text.StringBuilder(name.Length);
+        foreach (var character in name.Normalize(System.Text.NormalizationForm.FormD))
+        {
+            if (char.IsAsciiLetterOrDigit(character) || character == '_')
+                builder.Append(character);
+        }
+        return builder.ToString();
+    }
+
     private static readonly string[] RequiredSupportDatabases = ["ARQEMP.FDB", "ARQOCOR.FDB"];
 
     internal static string ResolveLocalBaseDirectory(string basesRoot, string solicitationNumber)

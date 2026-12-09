@@ -6,6 +6,20 @@ namespace SupraKit.Tests;
 public sealed class BaseOperationRulesTests
 {
     [TestMethod]
+    [DataRow("ARAÇATUBA", "ARACATUBA")]
+    [DataRow("São", "Sao")]
+    [DataRow("JOÃO", "JOAO")]
+    [DataRow("A\u0301GUA", "AGUA")]
+    [DataRow("D'ÁVILA&!", "DAVILA")]
+    [DataRow("BASE_123", "BASE_123")]
+    [DataRow("../:*?<>|\\", "")]
+    [DataRow("公司😀", "")]
+    public void SanitizeFolderName_UsesOnlyAsciiLettersDigitsAndUnderscores(string name, string expected)
+    {
+        Assert.AreEqual(expected, BaseOperationRules.SanitizeFolderName(name));
+    }
+
+    [TestMethod]
     public void ResolveLocalBaseDirectory_CombinesRootAndSolicitationNumber()
     {
         using var temp = new TempDirectory();
