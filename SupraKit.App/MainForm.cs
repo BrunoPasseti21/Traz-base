@@ -2751,7 +2751,10 @@ internal sealed partial class MainForm : Form
                         };
                         if (dialog.ShowDialog(this) == DialogResult.OK)
                         {
-                            entry.FileName = StripKnownExtensions(Path.GetFileName(dialog.FileName));
+                            var selectedName = Path.GetFileName(dialog.FileName);
+                            entry.FileName = Path.GetExtension(selectedName).Equals(".zip", StringComparison.OrdinalIgnoreCase)
+                                || Path.GetExtension(selectedName).Equals(".rar", StringComparison.OrdinalIgnoreCase)
+                                ? selectedName : StripKnownExtensions(selectedName);
                             _updateSicGrid.Refresh();
                             SyncUpdateSicEntriesFromGrid();
                             QueueSettingsSave();
@@ -2960,8 +2963,10 @@ internal sealed partial class MainForm : Form
         {
             try
             {
-                using var za = ZipFile.OpenRead(zipPath);
-                foreach (var entry in za.Entries) totalBytes += entry.Length;
+                await using var archiveStream = File.OpenRead(zipPath);
+                await using var reader = await ReaderFactory.OpenAsyncReader(archiveStream, ReaderOptions.ForExternalStream, token);
+                while (await reader.MoveToNextEntryAsync(token))
+                    if (!reader.Entry.IsDirectory) totalBytes += reader.Entry.Size;
             }
             catch { /* estimativa: se o zip não abrir, a barra vai até 100% ao final do arquivo */ }
         }
@@ -2983,12 +2988,15 @@ internal sealed partial class MainForm : Form
                         AppendUpdateSicLog($"Renomeamento ignorado para {row.FileName}: versão inválida (esperado apenas letras/dígitos/_ ou vazio).");
 
                     AppendUpdateSicLog($"Extraindo {zipName} (direto da origem)…");
-                    using var archive = ZipFile.OpenRead(zipPath);
-                    foreach (var entry in archive.Entries)
+                    await using var archiveStream = File.OpenRead(zipPath);
+                    await using var reader = await ReaderFactory.OpenAsyncReader(archiveStream, ReaderOptions.ForExternalStream, token);
+                    while (await reader.MoveToNextEntryAsync(token))
                     {
                         token.ThrowIfCancellationRequested();
-                        var target = ArchivePathSafety.GetSafeEntryPath(destination, entry.FullName);
-                        if (string.IsNullOrEmpty(entry.Name)) { Directory.CreateDirectory(target); continue; }
+                        var entry = reader.Entry;
+                        var entryKey = entry.Key ?? throw new InvalidOperationException("Há um arquivo sem nome dentro do compactado.");
+                        var target = ArchivePathSafety.GetSafeEntryPath(destination, entryKey);
+                        if (entry.IsDirectory) { Directory.CreateDirectory(target); continue; }
                         if (tag is not null)
                         {
                             var renamed = RenameExtractionTarget(target, destination, tag);
@@ -2999,7 +3007,7 @@ internal sealed partial class MainForm : Form
                             }
                         }
                         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                        await using var input = entry.Open();
+                        await using var input = await reader.OpenEntryStreamAsync(token);
                         await using var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
                         var buffer = new byte[1024 * 1024];
                         long bytesRead;

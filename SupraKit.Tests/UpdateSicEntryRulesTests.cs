@@ -79,6 +79,43 @@ public sealed class UpdateSicEntryRulesTests
         Assert.AreEqual(Path.GetFullPath(zip), resolved);
     }
 
+    [TestMethod]
+    [DataRow("SIC.zip", "SIC")]
+    [DataRow("SIC.rar", "SIC")]
+    [DataRow("SIC.exe.rar", "SIC")]
+    [DataRow("SIC.zip", "SIC.zip")]
+    [DataRow("SIC.rar", "SIC.rar")]
+    [DataRow("SIC.exe.zip", "SIC.exe.zip")]
+    [DataRow("SIC.exe.rar", "SIC.exe")]
+    public void ResolveExecutableZip_FindsZipAndRar(string archiveName, string configuredName)
+    {
+        using var temp = new TempDirectory();
+        var dir = Directory.CreateDirectory(Path.Combine(temp.Path, "146"));
+        var archive = Path.Combine(dir.FullName, archiveName);
+        File.WriteAllText(archive, "dummy");
+        Assert.AreEqual(archive, UpdateSicOperationRules.ResolveExecutableZip(temp.Path, "146", configuredName));
+    }
+
+    [TestMethod]
+    public void ResolveExecutableZip_PrefersPlainZipAndHonorsExplicitRar()
+    {
+        using var temp = new TempDirectory();
+        var dir = Directory.CreateDirectory(Path.Combine(temp.Path, "146"));
+        foreach (var name in new[] { "SIC.zip", "SIC.rar", "SIC.exe.zip" })
+            File.WriteAllText(Path.Combine(dir.FullName, name), "dummy");
+        Assert.AreEqual(Path.Combine(dir.FullName, "SIC.zip"), UpdateSicOperationRules.ResolveExecutableZip(temp.Path, "146", "SIC"));
+        Assert.AreEqual(Path.Combine(dir.FullName, "SIC.rar"), UpdateSicOperationRules.ResolveExecutableZip(temp.Path, "146", "SIC.rar"));
+    }
+
+    [TestMethod]
+    public void TryResolveExecutableZip_ReportsMissingArchive()
+    {
+        using var temp = new TempDirectory();
+        Assert.IsFalse(UpdateSicOperationRules.TryResolveExecutableZip(temp.Path, "146", "SIC", out _, out var error));
+        StringAssert.Contains(error, "SIC.zip");
+        StringAssert.Contains(error, "SIC.rar");
+    }
+
     private sealed class TempDirectory : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SupraKitTests_" + Guid.NewGuid().ToString("N"));

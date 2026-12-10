@@ -61,17 +61,17 @@ internal static class UpdateSicOperationRules
         if (name.Length == 0)
             throw new ArgumentException("O nome do arquivo a baixar não foi informado.", nameof(baseFileName));
 
-        var fileName = name.EndsWith(".exe.zip", StringComparison.OrdinalIgnoreCase)
-            ? name
-            : name + ".exe.zip";
-        var candidate = Path.Combine(sourceFolder, fileName);
-        if (!File.Exists(candidate))
+        var hasArchiveExtension = name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".rar", StringComparison.OrdinalIgnoreCase);
+        var candidates = hasArchiveExtension
+            ? new[] { name }
+            : new[] { name + ".zip", name + ".rar", name + ".exe.zip", name + ".exe.rar" };
+        foreach (var fileName in candidates)
         {
-            // tolerância: o operador digitou com ".zip" mas o arquivo é ".exe.zip"
-            var alt = Path.Combine(sourceFolder, name + ".zip");
-            if (File.Exists(alt)) return alt;
+            var candidate = Path.Combine(sourceFolder, fileName);
+            if (File.Exists(candidate)) return candidate;
         }
-        return candidate;
+        throw new FileNotFoundException($"Nenhum arquivo ZIP ou RAR encontrado em '{sourceFolder}'. Procurados: {string.Join(", ", candidates)}.");
     }
 
     internal static bool TryResolveExecutableZip(string sourceRoot, string version, string baseFileName, out string zipPath, out string error)

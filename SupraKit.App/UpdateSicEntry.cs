@@ -15,7 +15,7 @@ internal sealed class UpdateSicEntry
     /// <summary>Destino desta linha; ignorado quando existir destino único configurado.</summary>
     public string DestinationRoot { get; set; } = "";
 
-    /// <summary>Nome do arquivo a baixar, sem a extensão (ex.: "SIC", "Prj_PCP_FA"). ".exe.zip" é acrescentado automaticamente.</summary>
+    /// <summary>Nome do ZIP ou RAR, com ou sem extensão (ex.: "SIC", "SIC.rar"). Também busca nomes legados com .exe.</summary>
     public string FileName { get; set; } = "";
 
     /// <summary>Se true, após extrair, os .exes do passo deste executável são renomeados com "_&lt;versão&gt;".</summary>
