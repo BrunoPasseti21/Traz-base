@@ -61,9 +61,11 @@ internal static class WindowsStartup
         }
     }
 
-    private static void DeleteIfPresent(dynamic folder, string name)
+    internal static void DeleteIfPresent(dynamic folder, string name)
     {
         try { folder.DeleteTask(name, 0); }
-        catch (COMException ex) when (ex.HResult == unchecked((int)0x80070002)) { }
+        // O interop pode traduzir HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)
+        // para FileNotFoundException em vez de COMException.
+        catch (Exception ex) when (ex.HResult == unchecked((int)0x80070002)) { }
     }
 }

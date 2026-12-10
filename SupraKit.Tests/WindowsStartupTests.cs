@@ -7,6 +7,24 @@ namespace SupraKit.Tests;
 public sealed class WindowsStartupTests
 {
     [TestMethod]
+    public void DeletingAnAbsentTaskDoesNotFailStartupConfiguration()
+    {
+        dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true)!)!;
+        object? folder = null;
+        try
+        {
+            service.Connect();
+            folder = service.GetFolder(@"\");
+            WindowsStartup.DeleteIfPresent(folder, $"SupraKit-Test-Absent-{Guid.NewGuid():N}");
+        }
+        finally
+        {
+            if (folder is not null) System.Runtime.InteropServices.Marshal.FinalReleaseComObject(folder);
+            System.Runtime.InteropServices.Marshal.FinalReleaseComObject((object)service);
+        }
+    }
+
+    [TestMethod]
     public void WindowsTaskSchedulerAcceptsTheTaskDefinitionWithoutRegisteringIt()
     {
         dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true)!)!;
