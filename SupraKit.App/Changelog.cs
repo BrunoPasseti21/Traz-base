@@ -6,6 +6,7 @@ internal static class Changelog
     {
         ["1.0.4"] =
         [
+            "Reconstrução r3: atualização de executáveis busca e extrai ZIP e RAR sem exigir .exe no nome, preservando o renomeamento com a versão.",
             "Reconstrução r2: corrigido o erro 0x80070002 ao remover uma tarefa de inicialização com o Windows que já não existe.",
             "Mensagens e janelas de escolha abrem no monitor onde está o mouse.",
             "Corrigida a identificação e a confirmação de atualizações quando a mesma versão é reconstruída.",
