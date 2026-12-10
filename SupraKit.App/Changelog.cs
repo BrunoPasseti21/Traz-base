@@ -6,6 +6,7 @@ internal static class Changelog
     {
         ["1.0.4"] =
         [
+            "Reconstrução r2: corrigido o erro 0x80070002 ao remover uma tarefa de inicialização com o Windows que já não existe.",
             "Mensagens e janelas de escolha abrem no monitor onde está o mouse.",
             "Corrigida a identificação e a confirmação de atualizações quando a mesma versão é reconstruída.",
             "Nomes de pastas de bases gerados sem acentos ou caracteres especiais, preservando o número da solicitação.",
