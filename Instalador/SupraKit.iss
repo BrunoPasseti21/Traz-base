@@ -1,8 +1,8 @@
 #define AppName "SupraKit"
 #define AppPublisher "SupraKit"
 #define AppExeName "SupraKit.exe"
-#define AppVersion "1.0.3"
-#define AppFileVersion "1.0.3.0"
+#define AppVersion "1.0.4"
+#define AppFileVersion "1.0.4.0"
 
 [Setup]
 AppId={{6BB4D28C-AE7D-4627-8F01-CCEA7B3311B5}
@@ -59,13 +59,12 @@ Type: files; Name: "{autodesktop}\Traz Base.lnk"
 Name: "{autoprograms}\SupraKit"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "BrunoPasseti.SupraKit"
 Name: "{autodesktop}\SupraKit"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; AppUserModelID: "BrunoPasseti.SupraKit"; Tasks: desktopicon
 
-; O SupraKit exige privilégios de administrador (manifest requireAdministrator).
-; Inicia automaticamente ao fim da instalação com elevação (UAC) via ShellExecute + runas.
+[Run]
+; Executa automaticamente tanto na instalação interativa quanto na atualização silenciosa.
+; Usa o token elevado do instalador, pois o aplicativo exige administrador.
+Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Flags: nowait runascurrentuser
 
 [Code]
-function ShellExecuteA(hwnd: HWND; lpOperation, lpFile, lpParameters, lpDirectory: string; nShowCmd: Integer): Integer;
-  external 'ShellExecuteA@shell32.dll stdcall';
-
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6BB4D28C-AE7D-4627-8F01-CCEA7B3311B5}_is1';
 
@@ -90,14 +89,5 @@ begin
       Result := False;
     end;
   end;
-end;
-
-procedure CurStepAfterInstall;
-var
-  ExePath: String;
-begin
-  ExePath := ExpandConstant('{app}') + '\SupraKit.exe';
-  if FileExists(ExePath) then
-    ShellExecuteA(0, 'runas', ExePath, '', ExpandConstant('{app}'), 1);
 end;
 

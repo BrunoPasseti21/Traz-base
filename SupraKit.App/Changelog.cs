@@ -4,6 +4,13 @@ internal static class Changelog
 {
     private static readonly IReadOnlyDictionary<string, string[]> Notes = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
+        ["1.0.4"] =
+        [
+            "Mensagens e janelas de escolha abrem no monitor onde está o mouse.",
+            "Corrigida a identificação e a confirmação de atualizações quando a mesma versão é reconstruída.",
+            "Nomes de pastas de bases gerados sem acentos ou caracteres especiais, preservando o número da solicitação.",
+            "O instalador reabre o SupraKit automaticamente ao concluir, inclusive em atualizações silenciosas.",
+        ],
         ["1.0.3"] =
         [
             "Iniciar com o Windows: migrado de chave do Registro (Run) para tarefa agendada com privilégios elevados, corrigindo o arranque em máquinas onde o aplicativo exige administrador (a chave Run não iniciava de forma confiável aplicativos elevados).",
