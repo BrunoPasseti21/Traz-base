@@ -38,7 +38,10 @@ internal sealed class TrayMenuRenderer : ToolStripProfessionalRenderer
                 new Rectangle(rect.X + 30, rect.Y, Math.Max(0, rect.Width - 30), rect.Height),
                 e.TextColor, e.TextFont, e.TextFormat);
         }
-        base.OnRenderItemText(e);
+        if (e.TextDirection == ToolStripTextDirection.Horizontal && e.TextFont is not null)
+            SmoothText.DrawText(e.Graphics, e.Text, e.TextFont, e.TextRectangle, e.TextColor, e.TextFormat);
+        else
+            base.OnRenderItemText(e);
     }
 
     protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)

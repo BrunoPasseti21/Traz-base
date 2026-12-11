@@ -1,4 +1,4 @@
-namespace SupraKit.App;
+﻿namespace SupraKit.App;
 
 /// <summary>
 /// TabControl com desenho próprio, seguindo a paleta do app (claro/escuro).
@@ -62,7 +62,7 @@ internal sealed class ThemedTabControl : TabControl
 
             var textColor = selected ? TextActive : TextIdle;
             var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
-            TextRenderer.DrawText(g, TabPages[i].Text, selected ? UiTypography.BodySemibold(9f) : UiTypography.Body(9f),
+            SmoothText.DrawText(g, TabPages[i].Text, selected ? UiTypography.BodySemibold(9f) : UiTypography.Body(9f),
                 bounds, textColor, flags);
 
             if (selected && Focused)

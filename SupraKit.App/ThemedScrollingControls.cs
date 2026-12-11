@@ -1,4 +1,4 @@
-namespace SupraKit.App;
+﻿namespace SupraKit.App;
 
 internal sealed class ThemedProgressBar : Control
 {
@@ -188,7 +188,7 @@ internal sealed class ThemedCheckBox : Control
 
         var textLeft = 26;
         var textRect = new Rectangle(textLeft, 0, Width - textLeft, Height);
-        TextRenderer.DrawText(e.Graphics, Text, Font, textRect, text,
+        SmoothText.DrawText(e.Graphics, Text, Font, textRect, text,
             TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.PathEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
     }
 
@@ -385,11 +385,11 @@ internal class RoundedButton : Button
                     ContentAlignment.MiddleRight or ContentAlignment.TopRight or ContentAlignment.BottomRight => TextFormatFlags.Right,
                     _ => TextFormatFlags.Left
                 };
-                TextRenderer.DrawText(e.Graphics, Text, Font, textRect2, textColor, flags);
+                SmoothText.DrawText(e.Graphics, Text, Font, textRect2, textColor, flags);
                 return;
             }
         }
-        TextRenderer.DrawText(e.Graphics, Text, Font, textBounds, textColor, flags);
+        SmoothText.DrawText(e.Graphics, Text, Font, textBounds, textColor, flags);
     }
 }
 
@@ -485,7 +485,7 @@ internal sealed class PlainNavigationButton : Button
             ContentAlignment.MiddleRight or ContentAlignment.TopRight or ContentAlignment.BottomRight => TextFormatFlags.Right,
             _ => TextFormatFlags.Left
         };
-        TextRenderer.DrawText(e.Graphics, Text, Font, textBounds, Enabled ? ForeColor : SystemColors.GrayText, flags);
+        SmoothText.DrawText(e.Graphics, Text, Font, textBounds, Enabled ? ForeColor : SystemColors.GrayText, flags);
     }
 }
 

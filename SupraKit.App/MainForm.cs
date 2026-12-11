@@ -260,6 +260,7 @@ internal sealed partial class MainForm : Form
 
     public MainForm()
     {
+        NativeTextSmoothing.AttachTree(this);
         _lastSelectedBaseFolder = _settings.LastSelectedBaseFolder;
         MigrateLegacySqlScripts();
         Text = "SupraKit | Solicitações";
@@ -1027,6 +1028,7 @@ internal sealed partial class MainForm : Form
         {
             Text = title,
             Font = UiTypography.DisplaySemibold(21),
+            Padding = new Padding(0, 2, 0, 2),
             ForeColor = Ink,
             AutoSize = true,
             Margin = Padding.Empty,
@@ -1722,9 +1724,7 @@ internal sealed partial class MainForm : Form
         page.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         page.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        var header = new Panel { Dock = DockStyle.Fill };
-        header.Controls.Add(new SmoothLabel { Text = "Trocar base", Font = UiTypography.DisplaySemibold(21), ForeColor = Ink, AutoSize = true, Location = new Point(0, 2) });
-        header.Controls.Add(new SmoothLabel { Text = "Selecione uma pasta para apontar o Registro para essa base", Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
+        var header = BuildHeader("Trocar base", "Selecione uma pasta para apontar o Registro para essa base");
         _changeBaseVersionLabel.Location = new Point(0, 4);
         header.Controls.Add(_changeBaseVersionLabel);
         header.Resize += (_, _) => _changeBaseVersionLabel.Left = header.ClientSize.Width - _changeBaseVersionLabel.Width - 18;
