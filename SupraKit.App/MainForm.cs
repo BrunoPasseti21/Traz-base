@@ -1157,6 +1157,7 @@ internal sealed partial class MainForm : Form
         listCard.MinimumSize = new Size(0, 200);
         listCard.Controls.Add(new Label { Text = "ATALHOS CADASTRADOS", Font = UiTypography.BodySemibold(9f), ForeColor = Muted, AutoSize = true, Location = new Point(18, 14) });
         _folderShortcutList.Columns.Clear();
+        _folderShortcutList.Columns.Add("Ordem", 64);
         _folderShortcutList.Columns.Add("Nome", 220);
         _folderShortcutList.Columns.Add("Caminho", 360);
         _folderShortcutList.Columns.Add("Filtro", 130);
@@ -1166,17 +1167,33 @@ internal sealed partial class MainForm : Form
         _folderShortcutSummaryLabel.AutoSize = false;
         _folderShortcutSummaryLabel.Size = new Size(700, 20);
         listCard.Controls.Add(_folderShortcutSummaryLabel);
+        var moveUp = new RoundedButton { Text = "Subir", Size = new Size(80, 28), Enabled = false, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
+        var moveDown = new RoundedButton { Text = "Descer", Size = new Size(80, 28), Enabled = false, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
+        listCard.Controls.Add(moveUp);
+        listCard.Controls.Add(moveDown);
+        void UpdateOrderButtons()
+        {
+            var index = GetSelectedFolderShortcutIndex();
+            moveUp.Enabled = index > 0;
+            moveDown.Enabled = index >= 0 && index < _settings.FolderShortcuts.Count - 1;
+        }
+        moveUp.Click += (_, _) => { MoveSelectedFolderShortcut(-1); UpdateOrderButtons(); };
+        moveDown.Click += (_, _) => { MoveSelectedFolderShortcut(1); UpdateOrderButtons(); };
+        _folderShortcutList.SelectedIndexChanged += (_, _) => UpdateOrderButtons();
         listCard.Resize += (_, _) =>
         {
+            moveDown.Location = new Point(listCard.ClientSize.Width - 98, 10);
+            moveUp.Location = new Point(moveDown.Left - 88, 10);
             _folderShortcutList.Location = new Point(18, 46);
             _folderShortcutList.Size = new Size(Math.Max(80, listCard.ClientSize.Width - 36), Math.Max(72, listCard.ClientSize.Height - 46 - 34));
-            if (_folderShortcutList.Columns.Count == 3)
+            if (_folderShortcutList.Columns.Count == 4)
             {
                 var nomeWidth = 220;
                 var filtroWidth = 130;
-                _folderShortcutList.Columns[0].Width = nomeWidth;
-                _folderShortcutList.Columns[2].Width = filtroWidth;
-                _folderShortcutList.Columns[1].Width = Math.Max(80, listCard.ClientSize.Width - 36 - nomeWidth - filtroWidth - 4);
+                _folderShortcutList.Columns[0].Width = 64;
+                _folderShortcutList.Columns[1].Width = nomeWidth;
+                _folderShortcutList.Columns[3].Width = filtroWidth;
+                _folderShortcutList.Columns[2].Width = Math.Max(80, listCard.ClientSize.Width - 36 - 64 - nomeWidth - filtroWidth - 4);
             }
             _folderShortcutSummaryLabel.Location = new Point(18, listCard.ClientSize.Height - 24);
             _folderShortcutSummaryLabel.Size = new Size(Math.Max(80, listCard.ClientSize.Width - 36), 18);
@@ -1280,7 +1297,7 @@ internal sealed partial class MainForm : Form
             var index = 0;
             foreach (var folder in _settings.FolderShortcuts)
             {
-                var item = new ListViewItem(new[] { SafeListColumn(folder.Name), SafeListColumn(folder.Path), SafeListColumn(folder.FilterLabel) }) { Tag = index++ };
+                var item = new ListViewItem(new[] { (index + 1).ToString(), SafeListColumn(folder.Name), SafeListColumn(folder.Path), SafeListColumn(folder.FilterLabel) }) { Tag = index++ };
                 _folderShortcutList.Items.Add(item);
             }
             _folderShortcutList.EndUpdate();
@@ -1383,6 +1400,24 @@ internal sealed partial class MainForm : Form
         RefreshFolderShortcutList();
         SelectFolderShortcut(newIndex);
         ClearFolderShortcutsEditor(); // limpa o formulário para o próximo cadastro (equivalente a "Novo")
+    }
+
+    private void MoveSelectedFolderShortcut(int offset)
+    {
+        var index = GetSelectedFolderShortcutIndex();
+        var target = index + offset;
+        var shortcuts = _settings.FolderShortcuts;
+        if (index < 0 || target < 0 || target >= shortcuts.Count) return;
+
+        // A ordem da lista é a mesma persistida e usada pelo menu da bandeja.
+        (shortcuts[index], shortcuts[target]) = (shortcuts[target], shortcuts[index]);
+        if (!PersistFolderShortcuts())
+        {
+            (shortcuts[index], shortcuts[target]) = (shortcuts[target], shortcuts[index]);
+            return;
+        }
+        RefreshFolderShortcutList();
+        SelectFolderShortcut(target);
     }
 
     private void RemoveSelectedFolderShortcut()
