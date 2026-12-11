@@ -1,4 +1,4 @@
-namespace SupraKit.App;
+﻿namespace SupraKit.App;
 
 // Mantém a mesma chamada usada pela aplicação, mas exibe sempre a janela própria.
 internal static class MessageBox
@@ -131,7 +131,7 @@ internal sealed class AppMessageDialog : Form
         var dialogHeight = ClientSize.Height - 2;
         var header = new Panel { Location = Point.Empty, Size = new Size(dialogWidth, 44), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, BackColor = headerColor, Cursor = Cursors.Arrow };
         surface.Controls.Add(header);
-        var captionLabel = new Label
+        var captionLabel = new SmoothLabel
         {
             Text = caption,
             ForeColor = Color.White,
@@ -188,7 +188,7 @@ internal sealed class AppMessageDialog : Form
                 BackColor = Color.FromArgb(24, glyphColor)
             };
             messageArea.Controls.Add(iconBadge);
-            iconBadge.Controls.Add(new Label
+            iconBadge.Controls.Add(new SmoothLabel
             {
                 Text = glyph,
                 Dock = DockStyle.Fill,
@@ -198,7 +198,7 @@ internal sealed class AppMessageDialog : Form
             });
         }
 
-        var body = new Label
+        var body = new SmoothLabel
         {
             Text = text,
             Location = new Point(textLeft, (messageAreaHeight - messageHeight) / 2),
@@ -338,7 +338,7 @@ internal sealed class PickBaseDialog : Form
 
         var header = new Panel { Location = Point.Empty, Size = new Size(ClientSize.Width - 2, 44), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, BackColor = headerColor, Cursor = Cursors.Arrow };
         surface.Controls.Add(header);
-        var captionLabel = new Label
+        var captionLabel = new SmoothLabel
         {
             Text = "Várias bases encontradas",
             ForeColor = Color.White,
@@ -377,7 +377,7 @@ internal sealed class PickBaseDialog : Form
         close.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
         header.Controls.Add(close);
 
-        var body = new Label
+        var body = new SmoothLabel
         {
             Text = $"Encontrei mais de uma base para \"{typed}\".\nSelecione qual deseja utilizar:",
             ForeColor = foreground,

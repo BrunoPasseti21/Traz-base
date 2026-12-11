@@ -1,4 +1,4 @@
-namespace SupraKit.App;
+﻿namespace SupraKit.App;
 
 internal sealed class ChangelogDialog : Form
 {
@@ -36,7 +36,7 @@ internal sealed class ChangelogDialog : Form
 
         var header = new Panel { Location = Point.Empty, Size = new Size(dialogWidth, 44), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, BackColor = headerColor, Cursor = Cursors.Arrow };
         surface.Controls.Add(header);
-        var titleLeft = new Label { Text = $"Novidades — versão {version.ToString(3)}", ForeColor = Color.White, BackColor = Color.Transparent, Font = UiTypography.BodySemibold(10f), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, Location = new Point(18, 0), Size = new Size(dialogWidth - 80, 44), Cursor = Cursors.SizeAll };
+        var titleLeft = new SmoothLabel { Text = $"Novidades — versão {version.ToString(3)}", ForeColor = Color.White, BackColor = Color.Transparent, Font = UiTypography.BodySemibold(10f), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, Location = new Point(18, 0), Size = new Size(dialogWidth - 80, 44), Cursor = Cursors.SizeAll };
         header.Controls.Add(titleLeft);
         DraggableWindow.Wire(header, this);
         DraggableWindow.Wire(titleLeft, this);

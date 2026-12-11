@@ -1000,8 +1000,8 @@ internal sealed partial class MainForm : Form
     private Control BuildHeader()
     {
         var panel = new Panel { Dock = DockStyle.Fill };
-        panel.Controls.Add(new Label { Text = "Preparar base por solicitação", Font = UiTypography.DisplaySemibold(21), ForeColor = Ink, AutoSize = true, Location = new Point(0, 2) });
-        panel.Controls.Add(new Label { Text = "Cópia, extração e configuração Firebird em um único fluxo", Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
+        panel.Controls.Add(new SmoothLabel { Text = "Preparar base por solicitação", Font = UiTypography.DisplaySemibold(21), ForeColor = Ink, AutoSize = true, Location = new Point(0, 2) });
+        panel.Controls.Add(new SmoothLabel { Text = "Cópia, extração e configuração Firebird em um único fluxo", Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
         return panel;
     }
 
@@ -1028,7 +1028,7 @@ internal sealed partial class MainForm : Form
         titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         titleRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var titleLabel = new Label
+        var titleLabel = new SmoothLabel
         {
             Text = title,
             Font = UiTypography.DisplaySemibold(21),
@@ -1057,7 +1057,7 @@ internal sealed partial class MainForm : Form
         }
 
         panel.Controls.Add(titleRow);
-        panel.Controls.Add(new Label { Text = subtitle, Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
+        panel.Controls.Add(new SmoothLabel { Text = subtitle, Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
 
         return panel;
     }
@@ -1155,7 +1155,7 @@ internal sealed partial class MainForm : Form
 
         var listCard = Card();
         listCard.MinimumSize = new Size(0, 200);
-        listCard.Controls.Add(new Label { Text = "ATALHOS CADASTRADOS", Font = UiTypography.BodySemibold(9f), ForeColor = Muted, AutoSize = true, Location = new Point(18, 14) });
+        listCard.Controls.Add(new SmoothLabel { Text = "ATALHOS CADASTRADOS", Font = UiTypography.BodySemibold(9f), ForeColor = Muted, AutoSize = true, Location = new Point(18, 14) });
         _folderShortcutList.Columns.Clear();
         _folderShortcutList.Columns.Add("Ordem", 90);
         _folderShortcutList.Columns.Add("Nome", 220);
@@ -1200,20 +1200,20 @@ internal sealed partial class MainForm : Form
 
         var editor = Card();
         editor.MinimumSize = new Size(0, 300);
-        editor.Controls.Add(new Label { Text = "Adicionar / editar atalho", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 13) });
-        editor.Controls.Add(new Label { Text = "Nome", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 47) });
+        editor.Controls.Add(new SmoothLabel { Text = "Adicionar / editar atalho", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 13) });
+        editor.Controls.Add(new SmoothLabel { Text = "Nome", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 47) });
         _folderShortcutName.Location = new Point(18, 67);
         _folderShortcutName.Width = 320;
         _folderShortcutName.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         editor.Controls.Add(_folderShortcutName);
-        editor.Controls.Add(new Label { Text = "Caminho da pasta ou executável (.exe)", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 107) });
+        editor.Controls.Add(new SmoothLabel { Text = "Caminho da pasta ou executável (.exe)", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 107) });
         _folderShortcutPath.Location = new Point(18, 127);
         editor.Controls.Add(_folderShortcutPath);
         _folderShortcutBrowse.Location = new Point(0, 127);
         _folderShortcutBrowse.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _folderShortcutBrowse.Height = _folderShortcutPath.Height;
         editor.Controls.Add(_folderShortcutBrowse);
-        var filterLabel = new Label { Text = "Mostrar na lista", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 169) };
+        var filterLabel = new SmoothLabel { Text = "Mostrar na lista", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 169) };
         editor.Controls.Add(filterLabel);
         _folderShortcutPath.TextChanged += (_, _) =>
         {
@@ -1481,7 +1481,7 @@ internal sealed partial class MainForm : Form
 
         var listCard = Card();
         listCard.MinimumSize = new Size(0, 200);
-        listCard.Controls.Add(new Label { Text = "SQLS SALVOS", Font = UiTypography.BodySemibold(9f), ForeColor = Muted, AutoSize = true, Location = new Point(18, 14) });
+        listCard.Controls.Add(new SmoothLabel { Text = "SQLS SALVOS", Font = UiTypography.BodySemibold(9f), ForeColor = Muted, AutoSize = true, Location = new Point(18, 14) });
         _sqlShortcutSearch.Location = new Point(18, 40);
         _sqlShortcutSearch.Width = 320;
         _sqlShortcutSearch.Anchor = AnchorStyles.Top | AnchorStyles.Left;
@@ -1510,7 +1510,7 @@ internal sealed partial class MainForm : Form
         editorHost.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
         editorHost.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var formCard = Card();
-        formCard.Controls.Add(new Label { Text = "Nome do comando", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 10) });
+        formCard.Controls.Add(new SmoothLabel { Text = "Nome do comando", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 10) });
         _sqlShortcutTitle.Location = new Point(18, 32);
         _sqlShortcutTitle.Width = 360;
         formCard.Controls.Add(_sqlShortcutTitle);
@@ -1719,8 +1719,8 @@ internal sealed partial class MainForm : Form
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         page.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         var header = new Panel { Dock = DockStyle.Fill };
-        header.Controls.Add(new Label { Text = "Trocar base", Font = UiTypography.DisplaySemibold(21), ForeColor = Ink, AutoSize = true, Location = new Point(0, 2) });
-        header.Controls.Add(new Label { Text = "Selecione uma pasta para apontar o Registro para essa base", Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
+        header.Controls.Add(new SmoothLabel { Text = "Trocar base", Font = UiTypography.DisplaySemibold(21), ForeColor = Ink, AutoSize = true, Location = new Point(0, 2) });
+        header.Controls.Add(new SmoothLabel { Text = "Selecione uma pasta para apontar o Registro para essa base", Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
         _changeBaseVersionLabel.Location = new Point(0, 4);
         header.Controls.Add(_changeBaseVersionLabel);
         header.Resize += (_, _) => _changeBaseVersionLabel.Left = header.ClientSize.Width - _changeBaseVersionLabel.Width - 18;
@@ -1799,7 +1799,7 @@ internal sealed partial class MainForm : Form
         page.Controls.Add(listCard, 0, 2);
 
         var action = Card();
-        action.Controls.Add(new Label { Text = "SL ou nome da pasta", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 12) });
+        action.Controls.Add(new SmoothLabel { Text = "SL ou nome da pasta", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 12) });
         _resetSl.Location = new Point(18, 42);
         _resetSl.Width = 250;
         _resetSl.Anchor = AnchorStyles.Top | AnchorStyles.Left;
@@ -1821,7 +1821,7 @@ internal sealed partial class MainForm : Form
 
         var logCard = Card();
         var heading = new Panel { Dock = DockStyle.Top, Height = 42 };
-        heading.Controls.Add(new Label { Text = "Andamento da redefinição", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 12) });
+        heading.Controls.Add(new SmoothLabel { Text = "Andamento da redefinição", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 12) });
         var clear = new RoundedButton { Text = "Limpar", Size = new Size(108, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(0, 5), BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
         clear.FlatAppearance.BorderSize = 0;
         clear.Click += (_, _) => _resetLog.Clear();
@@ -1866,7 +1866,7 @@ internal sealed partial class MainForm : Form
         page.Controls.Add(listCard, 0, 2);
 
         var action = Card();
-        action.Controls.Add(new Label { Text = "Pasta da base", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 12) });
+        action.Controls.Add(new SmoothLabel { Text = "Pasta da base", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 12) });
         _restoreFolder.Location = new Point(18, 38);
         action.Controls.Add(_restoreFolder);
         _restoreBrowseButton.Location = new Point(0, 38);
@@ -1893,7 +1893,7 @@ internal sealed partial class MainForm : Form
 
         var logCard = Card();
         var heading = new Panel { Dock = DockStyle.Top, Height = 42 };
-        heading.Controls.Add(new Label { Text = "Andamento da restauração", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 12) });
+        heading.Controls.Add(new SmoothLabel { Text = "Andamento da restauração", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 12) });
         var clear = new RoundedButton { Text = "Limpar", Size = new Size(108, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(0, 5), BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
         clear.FlatAppearance.BorderSize = 0;
         clear.Click += (_, _) => ClearRestoreLogs();
@@ -2655,7 +2655,7 @@ internal sealed partial class MainForm : Form
 
         var logCard = Card();
         var heading = new Panel { Dock = DockStyle.Top, Height = 42 };
-        heading.Controls.Add(new Label { Text = "Andamento da atualização", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 12) });
+        heading.Controls.Add(new SmoothLabel { Text = "Andamento da atualização", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 12) });
         var clear = new RoundedButton { Text = "Limpar", Size = new Size(108, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(0, 5), BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
         clear.FlatAppearance.BorderSize = 0;
         clear.Click += (_, _) => _updateSicLog.Clear();
@@ -2738,7 +2738,7 @@ internal sealed partial class MainForm : Form
 
         var tableCard = Card();
         var topPanel = new Panel { Dock = DockStyle.Top, Height = 46 };
-        var tableHeader = new Label { Text = "Executáveis a baixar", AutoSize = true, ForeColor = Ink, Font = UiTypography.BodySemibold(11f), Location = new Point(18, 11) };
+        var tableHeader = new SmoothLabel { Text = "Executáveis a baixar", AutoSize = true, ForeColor = Ink, Font = UiTypography.BodySemibold(11f), Location = new Point(18, 11) };
         topPanel.Controls.Add(tableHeader);
         tableCard.Controls.Add(topPanel);
 
@@ -3390,7 +3390,7 @@ internal sealed partial class MainForm : Form
         page.Controls.Add(BuildHeader(title, $"Editor SQL para uma base {databaseName}.FDB"), 0, 0);
 
         var databaseCard = Card();
-        var databaseLabel = new Label { Text = "Base Firebird (.FDB)", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(14, 14) };
+        var databaseLabel = new SmoothLabel { Text = "Base Firebird (.FDB)", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(14, 14) };
         databasePath.Location = new Point(160, 9);
         databasePath.Size = new Size(120, 32);
         var browse = new RoundedButton
@@ -3452,7 +3452,7 @@ internal sealed partial class MainForm : Form
     private Control BuildEditorCard(string title, Control editor)
     {
         var card = Card();
-        var heading = new Label { Text = title, AutoSize = true, Font = UiTypography.BodySemibold(11), ForeColor = Ink, Location = new Point(16, 10) };
+        var heading = new SmoothLabel { Text = title, AutoSize = true, Font = UiTypography.BodySemibold(11), ForeColor = Ink, Location = new Point(16, 10) };
         var editorHost = new Panel
         {
             Location = new Point(16, 38),
@@ -3760,7 +3760,7 @@ internal sealed partial class MainForm : Form
         const int width = 484; // 484 + 16 de margens internas = 500px de largura total
 
         var surfacePanel = new Panel { Dock = DockStyle.Fill, BackColor = background };
-        var body = new Label
+        var body = new SmoothLabel
         {
             AutoSize = true,
             MaximumSize = new Size(width, 0),
@@ -3960,12 +3960,12 @@ internal sealed partial class MainForm : Form
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             Margin = Padding.Empty
         };
-        host.Controls.Add(new Label { Text = "As senhas são protegidas pelo Windows (DPAPI) para a sua conta de usuário.", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 2) });
+        host.Controls.Add(new SmoothLabel { Text = "As senhas são protegidas pelo Windows (DPAPI) para a sua conta de usuário.", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 2) });
         var labels = new[]
         {
-            new Label { Text = "Senha Firebird", AutoSize = false, Width = 176, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
-            new Label { Text = "Senha padrão do SIC", AutoSize = false, Width = 176, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
-            new Label { Text = "Senha padrão Empresa", AutoSize = false, Width = 176, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft }
+            new SmoothLabel { Text = "Senha Firebird", AutoSize = false, Width = 176, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
+            new SmoothLabel { Text = "Senha padrão do SIC", AutoSize = false, Width = 176, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
+            new SmoothLabel { Text = "Senha padrão Empresa", AutoSize = false, Width = 176, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft }
         };
         const string sicDynamicPasswordHelpText =
             "Digite apenas a parte fixa da senha — o aplicativo completa o resto automaticamente na hora de copiar (atalho Ctrl+Alt+X).\n\n" +
@@ -4063,10 +4063,10 @@ internal sealed partial class MainForm : Form
         };
         var labels = new[]
         {
-            new Label { Text = "Origem das solicitações", AutoSize = false, Width = 190, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
-            new Label { Text = "Pasta local das bases", AutoSize = false, Width = 190, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
-            new Label { Text = "Pasta de bases de apoio", AutoSize = false, Width = 176, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
-            new Label { Text = "Pasta da base temporária", AutoSize = false, Width = 190, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft }
+            new SmoothLabel { Text = "Origem das solicitações", AutoSize = false, Width = 190, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
+            new SmoothLabel { Text = "Pasta local das bases", AutoSize = false, Width = 190, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
+            new SmoothLabel { Text = "Pasta de bases de apoio", AutoSize = false, Width = 176, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft },
+            new SmoothLabel { Text = "Pasta da base temporária", AutoSize = false, Width = 190, ForeColor = Muted, Font = UiTypography.Body(9f), Height = 30, TextAlign = ContentAlignment.MiddleLeft }
         };
         const string supportHelpText =
             "Configure aqui uma pasta com as bases de apoio (ARQEMP.FDB e ARQOCOR.FDB), as mesmas sempre necessárias para uma base funcionar.\n\n" +
@@ -4126,11 +4126,11 @@ internal sealed partial class MainForm : Form
 
         _useSupportAsCompany.Location = new Point(0, 154);
         host.Controls.Add(_useSupportAsCompany);
-        host.Controls.Add(new Label { Text = "Nº de bases no Regedit", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 248), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
+        host.Controls.Add(new SmoothLabel { Text = "Nº de bases no Regedit", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 248), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
         _baseCount.Location = new Point(200, 241);
         host.Controls.Add(_baseCount);
 
-        host.Controls.Add(new Label { Text = "Tela inicial", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 296), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
+        host.Controls.Add(new SmoothLabel { Text = "Tela inicial", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 296), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
         foreach (var item in StartScreenItems) _defaultScreen.Items.Add(item.Text);
         var initialIndex = Array.FindIndex(StartScreenItems, item => item.Value == _settings.DefaultScreen);
         if (initialIndex < 0)
@@ -4235,19 +4235,19 @@ internal sealed partial class MainForm : Form
 
         host.Controls.Add(vpnHelp);
         host.Controls.Add(_useVpn);
-        host.Controls.Add(new Label { Text = "Nome da conexão VPN", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 43), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
+        host.Controls.Add(new SmoothLabel { Text = "Nome da conexão VPN", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 43), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
         host.Controls.Add(_vpnConnectionName);
         host.Controls.Add(_vpnRefreshList);
         host.Controls.Add(_vpnUseManualCredentials);
-        host.Controls.Add(new Label { Text = "Usuário", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 126), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
+        host.Controls.Add(new SmoothLabel { Text = "Usuário", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 126), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
         host.Controls.Add(_vpnUsername);
-        host.Controls.Add(new Label { Text = "Senha", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 170), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
+        host.Controls.Add(new SmoothLabel { Text = "Senha", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 170), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
         host.Controls.Add(_vpnPassword);
         host.Controls.Add(_vpnPasswordVisibilityToggle);
         host.Controls.Add(_saveVpnPassword);
-        host.Controls.Add(new Label { Text = "Máx. tentativas de reconexão", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 215), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
+        host.Controls.Add(new SmoothLabel { Text = "Máx. tentativas de reconexão", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 215), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
         host.Controls.Add(_vpnReconnectAttempts);
-        host.Controls.Add(new Label { Text = "Script ao conectar (.bat/.cmd)", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 255), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
+        host.Controls.Add(new SmoothLabel { Text = "Script ao conectar (.bat/.cmd)", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 255), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
         host.Controls.Add(_vpnRunConnectScript);
         host.Controls.Add(_vpnConnectScript);
         host.Controls.Add(_vpnHint);
@@ -4302,7 +4302,7 @@ internal sealed partial class MainForm : Form
     private Control BuildActionPanel()
     {
         var card = Card();
-        var label = new Label { Text = "Número da solicitação (SL)", ForeColor = Muted, AutoSize = true, Font = UiTypography.Body(9f), Location = new Point(18, 17) };
+        var label = new SmoothLabel { Text = "Número da solicitação (SL)", ForeColor = Muted, AutoSize = true, Font = UiTypography.Body(9f), Location = new Point(18, 17) };
         card.Controls.Add(label);
         _sl.Location = new Point(18, 42);
         _sl.Font = UiTypography.BodySemibold(11);
@@ -4339,7 +4339,7 @@ internal sealed partial class MainForm : Form
     {
         var card = Card();
         var heading = new Panel { Dock = DockStyle.Top, Height = 42 };
-        heading.Controls.Add(new Label { Text = "Andamento da operação", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 12) });
+        heading.Controls.Add(new SmoothLabel { Text = "Andamento da operação", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 12) });
         var clear = new RoundedButton { Text = "Limpar", Size = new Size(108, 32), Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(0, 5), BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
         clear.FlatAppearance.BorderSize = 0;
         clear.Click += (_, _) => _log.Clear();
@@ -5252,7 +5252,7 @@ internal sealed partial class MainForm : Form
         var body = (Panel)dialog.Controls[0];
 
         var header = new Panel { Location = Point.Empty, Size = new Size(clientWidth, 44), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, BackColor = headerColor };
-        var caption = new Label { Text = title, ForeColor = Color.White, BackColor = Color.Transparent, Font = UiTypography.Body(10f), TextAlign = ContentAlignment.MiddleLeft, AutoSize = true, Location = new Point(18, 13) };
+        var caption = new SmoothLabel { Text = title, ForeColor = Color.White, BackColor = Color.Transparent, Font = UiTypography.Body(10f), TextAlign = ContentAlignment.MiddleLeft, AutoSize = true, Location = new Point(18, 13) };
         header.Controls.Add(caption);
         var close = new RoundedButton
         {
@@ -6154,7 +6154,7 @@ internal sealed partial class MainForm : Form
     {
         var panel = new Panel { Width = TrayMenuWidth, Height = 32, BackColor = TrayMenuTheme.Background };
         panel.Controls.Add(new PictureBox { Size = new Size(16, 16), Location = new Point(2, 8), SizeMode = PictureBoxSizeMode.Zoom, Image = SvgIconLoader.Load(iconFile, 16), BackColor = Color.Transparent });
-        var label = new Label
+        var label = new SmoothLabel
         {
             Text = labelText,
             AutoSize = true,
