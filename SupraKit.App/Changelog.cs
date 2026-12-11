@@ -6,6 +6,7 @@ internal static class Changelog
     {
         ["1.0.5"] =
         [
+            "Reconstrução r2: instalador encerra automaticamente o SupraKit, inclusive em segundo plano, antes de substituir os arquivos; suavização dos títulos e rótulos da interface.",
             "Atalhos agora permitem cadastrar executáveis (.exe), exibidos diretamente no primeiro nível do menu Atalhos da bandeja; os filtros ficam ocultos para executáveis.",
             "Nova coluna Ordem e setas para subir ou descer os atalhos, salvando a sequência do menu sem alterar nomes, caminhos ou filtros.",
             "Ajustes visuais nos controles de ordenação e na largura da coluna Ordem.",

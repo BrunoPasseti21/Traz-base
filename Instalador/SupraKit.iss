@@ -68,6 +68,36 @@ Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Flags: nowait runascurrent
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6BB4D28C-AE7D-4627-8F01-CCEA7B3311B5}_is1';
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Attempt: Integer;
+  ResultCode: Integer;
+begin
+  Result := '';
+  // Executado antes da detecção de arquivos em uso. Versões antigas ignoram
+  // o fechamento normal quando estão na bandeja, por isso usamos /F.
+  // Não usamos /T: processos abertos pelos atalhos não devem ser encerrados.
+  for Attempt := 1 to 5 do
+  begin
+    if not Exec(ExpandConstant('{sys}\taskkill.exe'),
+      '/F /IM "{#AppExeName}"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    begin
+      Result := 'Não foi possível iniciar o encerramento do SupraKit: ' + SysErrorMessage(ResultCode);
+      Exit;
+    end;
+    Log('Encerramento do SupraKit, tentativa ' + IntToStr(Attempt) + ': ' + IntToStr(ResultCode));
+    // 128 = processo não encontrado; confirma que os arquivos foram liberados.
+    if ResultCode = 128 then Exit;
+    if ResultCode <> 0 then
+    begin
+      Result := 'Não foi possível encerrar o SupraKit automaticamente (código ' + IntToStr(ResultCode) + ').';
+      Exit;
+    end;
+    Sleep(500);
+  end;
+  Result := 'O SupraKit continua em execução. Tente a instalação novamente.';
+end;
+
 function InitializeSetup(): Boolean;
 var
   InstalledVersionText: String;
