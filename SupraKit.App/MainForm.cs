@@ -39,7 +39,7 @@ internal sealed partial class MainForm : Form
     private readonly NumericUpDown _baseCount = new() { Minimum = 1, Maximum = 99, Value = 4, Width = 80, Height = 26, BackColor = Color.FromArgb(249, 251, 254), ForeColor = Color.FromArgb(29, 42, 61), TextAlign = HorizontalAlignment.Center, Anchor = AnchorStyles.Top | AnchorStyles.Left };
     private static readonly (StartScreen Value, string Text)[] StartScreenItems =
     [
-        (StartScreen.Atalhos, "Atalhos de pasta"),
+        (StartScreen.Atalhos, "Atalhos"),
         (StartScreen.AtualizarSic, "Atualização de executáveis"),
         (StartScreen.Transferir, "Buscar base"),
         (StartScreen.ConfigurarSic, "Configurar caminhos"),
@@ -1151,11 +1151,11 @@ internal sealed partial class MainForm : Form
         page.RowStyles.Add(new RowStyle(SizeType.Absolute, 96));
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 46));
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 54));
-        page.Controls.Add(BuildHeader("Atalhos de pasta", "Atalhos para as pastas que você usa no dia a dia, com filtro por tipo de arquivo"), 0, 0);
+        page.Controls.Add(BuildHeader("Atalhos", "Pastas com filtros e executáveis para abrir pelo menu de atalhos"), 0, 0);
 
         var listCard = Card();
         listCard.MinimumSize = new Size(0, 200);
-        listCard.Controls.Add(new Label { Text = "PASTAS CADASTRADAS", Font = UiTypography.BodySemibold(9f), ForeColor = Muted, AutoSize = true, Location = new Point(18, 14) });
+        listCard.Controls.Add(new Label { Text = "ATALHOS CADASTRADOS", Font = UiTypography.BodySemibold(9f), ForeColor = Muted, AutoSize = true, Location = new Point(18, 14) });
         _folderShortcutList.Columns.Clear();
         _folderShortcutList.Columns.Add("Nome", 220);
         _folderShortcutList.Columns.Add("Caminho", 360);
@@ -1191,14 +1191,23 @@ internal sealed partial class MainForm : Form
         _folderShortcutName.Width = 320;
         _folderShortcutName.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         editor.Controls.Add(_folderShortcutName);
-        editor.Controls.Add(new Label { Text = "Caminho da pasta", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 107) });
+        editor.Controls.Add(new Label { Text = "Caminho da pasta ou executável (.exe)", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 107) });
         _folderShortcutPath.Location = new Point(18, 127);
         editor.Controls.Add(_folderShortcutPath);
         _folderShortcutBrowse.Location = new Point(0, 127);
         _folderShortcutBrowse.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _folderShortcutBrowse.Height = _folderShortcutPath.Height;
         editor.Controls.Add(_folderShortcutBrowse);
-        editor.Controls.Add(new Label { Text = "Mostrar na lista", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 169) });
+        var filterLabel = new Label { Text = "Mostrar na lista", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 169) };
+        editor.Controls.Add(filterLabel);
+        _folderShortcutPath.TextChanged += (_, _) =>
+        {
+            var showFilters = !FolderShortcut.IsExecutablePath(_folderShortcutPath.Text);
+            filterLabel.Visible = showFilters;
+            _folderShortcutShowAll.Visible = showFilters;
+            _folderShortcutShowExe.Visible = showFilters;
+            _folderShortcutShowBat.Visible = showFilters;
+        };
         editor.Controls.Add(_folderShortcutShowAll);
         editor.Controls.Add(_folderShortcutShowExe);
         editor.Controls.Add(_folderShortcutShowBat);
@@ -1219,7 +1228,11 @@ internal sealed partial class MainForm : Form
         Layout();
         page.Controls.Add(editor, 0, 2);
 
-        _folderShortcutBrowse.Click += (_, _) => BrowseFolderShortcutFolder();
+        var browseMenu = new ContextMenuStrip();
+        browseMenu.Items.Add("Pasta...", null, (_, _) => BrowseFolderShortcutFolder());
+        browseMenu.Items.Add("Executável (.exe)...", null, (_, _) => BrowseShortcutExecutable());
+        _folderShortcutBrowse.Disposed += (_, _) => browseMenu.Dispose();
+        _folderShortcutBrowse.Click += (_, _) => browseMenu.Show(_folderShortcutBrowse, new Point(0, _folderShortcutBrowse.Height));
         _folderShortcutAddUpdate.Click += (_, _) => AddOrUpdateFolderShortcut();
         _folderShortcutRemove.Click += (_, _) => RemoveSelectedFolderShortcut();
         _folderShortcutShowAll.CheckedChanged += (_, _) => OnFolderShortcutFilterChanged("all");
@@ -1279,8 +1292,8 @@ internal sealed partial class MainForm : Form
     private void UpdateFolderShortcutSummary()
     {
         _folderShortcutSummaryLabel.Text = _settings.FolderShortcuts.Count == 0
-            ? "Nenhuma pasta cadastrada. Use o formulário abaixo."
-            : $"{_settings.FolderShortcuts.Count} pasta(s) cadastrada(s). Duplo clique abre no Explorer.";
+            ? "Nenhum atalho cadastrado. Use o formulário abaixo."
+            : $"{_settings.FolderShortcuts.Count} atalho(s) cadastrado(s). Duplo clique abre o item.";
     }
 
     private void OnFolderShortcutFilterChanged(string source)
@@ -1335,13 +1348,22 @@ internal sealed partial class MainForm : Form
         }
     }
 
+    private void BrowseShortcutExecutable()
+    {
+        using var dialog = new OpenFileDialog { Title = "Selecione o executável", Filter = "Executáveis (*.exe)|*.exe", CheckFileExists = true };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        _folderShortcutPath.Text = dialog.FileName;
+        if (string.IsNullOrWhiteSpace(_folderShortcutName.Text))
+            _folderShortcutName.Text = Path.GetFileNameWithoutExtension(dialog.FileName);
+    }
+
     private void AddOrUpdateFolderShortcut()
     {
         var name = _folderShortcutName.Text.Trim();
-        var path = _folderShortcutPath.Text.Trim();
+        var path = _folderShortcutPath.Text.Trim().Trim('"');
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(path))
         {
-            MessageBox.Show(this, "Informe o nome e o caminho da pasta.", "Atalho inválido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, "Informe o nome e o caminho da pasta ou executável.", "Atalho inválido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         var showAll = _folderShortcutShowAll.Checked;
@@ -3638,7 +3660,7 @@ internal sealed partial class MainForm : Form
         _updateSicNav.Text = expanded ? "Atualização de executáveis" : "";
         _configureSicNav.Text = expanded ? "Configurar caminhos" : "";
         _settingsNav.Text = expanded ? "Configuração" : "";
-        _folderShortcutsNav.Text = expanded ? "Atalhos de pasta" : "";
+        _folderShortcutsNav.Text = expanded ? "Atalhos" : "";
         _copySqlNav.Text = expanded ? "Copiar SQL" : "";
         _arqEmpNav.Text = expanded ? "Comandos ARQEMP" : "";
         _arqSistNav.Text = expanded ? "Comandos ARQSIST" : "";
@@ -6294,8 +6316,21 @@ internal sealed partial class MainForm : Form
         }
         else
         {
+            var pending = new List<(ToolStripMenuItem Item, string FullPath)>();
             foreach (var folder in folders)
-                items.Add(CreateFolderShortcutMenuItem(folder, PopulateFolderShortcutFilesMenu));
+            {
+                if (folder.IsExecutable)
+                {
+                    var executablePath = folder.Path;
+                    var item = new ToolStripMenuItem(folder.Name.Replace("&", "&&"), GetFilePlaceholderIcon(), (_, _) => OpenPathInExplorer(executablePath))
+                    { ForeColor = TrayMenuTheme.Text, ImageScaling = ToolStripItemImageScaling.None };
+                    items.Add(item);
+                    pending.Add((item, executablePath));
+                }
+                else
+                    items.Add(CreateFolderShortcutMenuItem(folder, PopulateFolderShortcutFilesMenu));
+            }
+            if (pending.Count > 0) QueueFolderShortcutIconsLoad(pending);
             items.Add(new ToolStripSeparator());
         }
         var manageItem = new ToolStripMenuItem("Gerenciar atalhos...", GetTrayManageIcon(), (_, _) => { RestoreFromMinimized(); ShowFolderShortcutsView(); }) { ForeColor = TrayMenuTheme.Text, ImageScaling = ToolStripItemImageScaling.None };

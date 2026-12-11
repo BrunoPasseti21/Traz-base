@@ -22,7 +22,12 @@ internal sealed class FolderShortcut
     public bool ShowBatFiles { get; set; }
 
     /// <summary>Resumo legível do filtro atual.</summary>
-    public string FilterLabel => ShowAllFiles
+    public bool IsExecutable => IsExecutablePath(Path);
+
+    internal static bool IsExecutablePath(string path) =>
+        System.IO.Path.GetExtension(path.Trim().Trim('"')).Equals(".exe", StringComparison.OrdinalIgnoreCase);
+
+    public string FilterLabel => IsExecutable ? "Executável" : ShowAllFiles
         ? "Todos os arquivos"
         : (ShowExeFiles && ShowBatFiles ? ".exe e .bat"
             : ShowExeFiles ? "Apenas .exe"
