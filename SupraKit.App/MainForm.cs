@@ -1157,7 +1157,7 @@ internal sealed partial class MainForm : Form
         listCard.MinimumSize = new Size(0, 200);
         listCard.Controls.Add(new Label { Text = "ATALHOS CADASTRADOS", Font = UiTypography.BodySemibold(9f), ForeColor = Muted, AutoSize = true, Location = new Point(18, 14) });
         _folderShortcutList.Columns.Clear();
-        _folderShortcutList.Columns.Add("Ordem", 64);
+        _folderShortcutList.Columns.Add("Ordem", 90);
         _folderShortcutList.Columns.Add("Nome", 220);
         _folderShortcutList.Columns.Add("Caminho", 360);
         _folderShortcutList.Columns.Add("Filtro", 130);
@@ -1188,10 +1188,10 @@ internal sealed partial class MainForm : Form
             {
                 var nomeWidth = 220;
                 var filtroWidth = 130;
-                _folderShortcutList.Columns[0].Width = 64;
+                _folderShortcutList.Columns[0].Width = 90;
                 _folderShortcutList.Columns[1].Width = nomeWidth;
                 _folderShortcutList.Columns[3].Width = filtroWidth;
-                _folderShortcutList.Columns[2].Width = Math.Max(80, _folderShortcutList.ClientSize.Width - 64 - nomeWidth - filtroWidth - 4);
+                _folderShortcutList.Columns[2].Width = Math.Max(80, _folderShortcutList.ClientSize.Width - 90 - nomeWidth - filtroWidth - 4);
             }
             _folderShortcutSummaryLabel.Location = new Point(18, listCard.ClientSize.Height - 24);
             _folderShortcutSummaryLabel.Size = new Size(Math.Max(80, listCard.ClientSize.Width - 36), 18);
