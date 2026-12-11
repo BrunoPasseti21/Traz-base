@@ -4,6 +4,12 @@ internal static class Changelog
 {
     private static readonly IReadOnlyDictionary<string, string[]> Notes = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
+        ["1.0.5"] =
+        [
+            "Atalhos agora permitem cadastrar executáveis (.exe), exibidos diretamente no primeiro nível do menu Atalhos da bandeja; os filtros ficam ocultos para executáveis.",
+            "Nova coluna Ordem e setas para subir ou descer os atalhos, salvando a sequência do menu sem alterar nomes, caminhos ou filtros.",
+            "Ajustes visuais nos controles de ordenação e na largura da coluna Ordem.",
+        ],
         ["1.0.4"] =
         [
             "Reconstrução r3: atualização de executáveis busca e extrai ZIP e RAR sem exigir .exe no nome, preservando o renomeamento com a versão.",
