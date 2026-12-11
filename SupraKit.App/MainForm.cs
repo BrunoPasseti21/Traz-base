@@ -1161,14 +1161,14 @@ internal sealed partial class MainForm : Form
         _folderShortcutList.Columns.Add("Nome", 220);
         _folderShortcutList.Columns.Add("Caminho", 360);
         _folderShortcutList.Columns.Add("Filtro", 130);
-        _folderShortcutList.Location = new Point(18, 46);
+        _folderShortcutList.Location = new Point(60, 46);
         _folderShortcutList.Size = new Size(900, 140);
         listCard.Controls.Add(_folderShortcutList);
         _folderShortcutSummaryLabel.AutoSize = false;
         _folderShortcutSummaryLabel.Size = new Size(700, 20);
         listCard.Controls.Add(_folderShortcutSummaryLabel);
-        var moveUp = new RoundedButton { Text = "Subir", Size = new Size(80, 28), Enabled = false, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
-        var moveDown = new RoundedButton { Text = "Descer", Size = new Size(80, 28), Enabled = false, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
+        var moveUp = new RoundedButton { Text = "↑", AccessibleName = "Subir atalho", Location = new Point(18, 46), Size = new Size(32, 28), Enabled = false, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(12f) };
+        var moveDown = new RoundedButton { Text = "↓", AccessibleName = "Descer atalho", Location = new Point(18, 80), Size = new Size(32, 28), Enabled = false, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(12f) };
         listCard.Controls.Add(moveUp);
         listCard.Controls.Add(moveDown);
         void UpdateOrderButtons()
@@ -1182,10 +1182,8 @@ internal sealed partial class MainForm : Form
         _folderShortcutList.SelectedIndexChanged += (_, _) => UpdateOrderButtons();
         listCard.Resize += (_, _) =>
         {
-            moveDown.Location = new Point(listCard.ClientSize.Width - 98, 10);
-            moveUp.Location = new Point(moveDown.Left - 88, 10);
-            _folderShortcutList.Location = new Point(18, 46);
-            _folderShortcutList.Size = new Size(Math.Max(80, listCard.ClientSize.Width - 36), Math.Max(72, listCard.ClientSize.Height - 46 - 34));
+            _folderShortcutList.Location = new Point(60, 46);
+            _folderShortcutList.Size = new Size(Math.Max(80, listCard.ClientSize.Width - 78), Math.Max(72, listCard.ClientSize.Height - 46 - 34));
             if (_folderShortcutList.Columns.Count == 4)
             {
                 var nomeWidth = 220;
@@ -1193,7 +1191,7 @@ internal sealed partial class MainForm : Form
                 _folderShortcutList.Columns[0].Width = 64;
                 _folderShortcutList.Columns[1].Width = nomeWidth;
                 _folderShortcutList.Columns[3].Width = filtroWidth;
-                _folderShortcutList.Columns[2].Width = Math.Max(80, listCard.ClientSize.Width - 36 - 64 - nomeWidth - filtroWidth - 4);
+                _folderShortcutList.Columns[2].Width = Math.Max(80, _folderShortcutList.ClientSize.Width - 64 - nomeWidth - filtroWidth - 4);
             }
             _folderShortcutSummaryLabel.Location = new Point(18, listCard.ClientSize.Height - 24);
             _folderShortcutSummaryLabel.Size = new Size(Math.Max(80, listCard.ClientSize.Width - 36), 18);
