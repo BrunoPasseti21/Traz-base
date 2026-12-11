@@ -997,13 +997,8 @@ internal sealed partial class MainForm : Form
         previous?.Dispose();
     }
 
-    private Control BuildHeader()
-    {
-        var panel = new Panel { Dock = DockStyle.Fill };
-        panel.Controls.Add(new SmoothLabel { Text = "Preparar base por solicitação", Font = UiTypography.DisplaySemibold(21), ForeColor = Ink, AutoSize = true, Location = new Point(0, 2) });
-        panel.Controls.Add(new SmoothLabel { Text = "Cópia, extração e configuração Firebird em um único fluxo", Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
-        return panel;
-    }
+    private Control BuildHeader() => BuildHeader("Preparar base por solicitação",
+        "Cópia, extração e configuração Firebird em um único fluxo");
 
     private Control BuildHeader(string title, string subtitle) => BuildHeader(title, subtitle, null);
 
@@ -1057,7 +1052,16 @@ internal sealed partial class MainForm : Form
         }
 
         panel.Controls.Add(titleRow);
-        panel.Controls.Add(new SmoothLabel { Text = subtitle, Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true, Location = new Point(1, 46) });
+        var subtitleLabel = new SmoothLabel { Text = subtitle, Font = UiTypography.Body(), ForeColor = Muted, AutoSize = true };
+        panel.Controls.Add(subtitleLabel);
+        // A altura GDI+ do título pode ultrapassar a antiga posição fixa do subtítulo.
+        // Recalcula após layout, mudança de fonte e escala, preservando a suavização.
+        panel.Layout += (_, _) =>
+        {
+            var gap = Math.Max(4, (int)Math.Round(6 * panel.DeviceDpi / 96f));
+            subtitleLabel.Location = new Point(titleRow.Left + 1, titleRow.Bottom + gap);
+        };
+        titleRow.SizeChanged += (_, _) => panel.PerformLayout();
 
         return panel;
     }
