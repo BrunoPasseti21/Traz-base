@@ -52,9 +52,9 @@ internal sealed partial class MainForm : Form
     private readonly ComboBox _defaultScreen = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(249, 251, 254), ForeColor = Color.FromArgb(29, 42, 61), Font = UiTypography.Body(9f), Width = 280, Height = 30 };
     private readonly UnthemedTextBox _sl = new() { Width = 180, PlaceholderText = "Ex.: 123456" };
     private readonly ThemedTextBox _log = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 25, 38), ForeColor = Color.FromArgb(220, 229, 242), BorderStyle = BorderStyle.None, Font = new Font("Consolas", 10f) };
-    private readonly Label _status = new() { Text = "", AutoSize = true, ForeColor = Color.FromArgb(91, 110, 132) };
-    private readonly Label _versionLabel = new() { Text = "", AutoSize = true, Visible = false, ForeColor = Color.FromArgb(0, 120, 255), Font = UiTypography.Body(14f), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-    private readonly Label _changeBaseVersionLabel = new() { Text = "", AutoSize = true, Visible = false, ForeColor = Color.FromArgb(0, 120, 255), Font = UiTypography.Body(12f), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+    private readonly SmoothLabel _status = new() { Text = "", AutoSize = true, ForeColor = Color.FromArgb(91, 110, 132) };
+    private readonly SmoothLabel _versionLabel = new() { Text = "", AutoSize = true, Visible = false, ForeColor = Color.FromArgb(0, 120, 255), Font = UiTypography.Body(14f), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+    private readonly SmoothLabel _changeBaseVersionLabel = new() { Text = "", AutoSize = true, Visible = false, ForeColor = Color.FromArgb(0, 120, 255), Font = UiTypography.Body(12f), Anchor = AnchorStyles.Top | AnchorStyles.Right };
     private readonly Panel _progress = new() { Dock = DockStyle.None, BackColor = Color.FromArgb(222, 228, 237), BorderStyle = BorderStyle.FixedSingle, Visible = false, Width = 650, Height = 20 };
     private readonly Panel _progressFill = new() { Dock = DockStyle.None, BackColor = Color.FromArgb(31, 111, 235), Location = new Point(0, 0), Width = 0, Height = 18 };
     private int _progressPercent;
@@ -79,8 +79,8 @@ internal sealed partial class MainForm : Form
     private readonly PlainNavigationButton _folderShortcutsNav = new() { Text = "", Image = SvgIconLoader.Load("Atalho.svg"), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Dock = DockStyle.Top, Height = 50, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(29, 42, 61), BackColor = Color.White, Font = UiTypography.Body(12) };
     private readonly PlainNavigationButton _copySqlNav = new() { Text = "", Image = SvgIconLoader.Load("Copiar-SQL.svg"), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Dock = DockStyle.Top, Height = 50, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(29, 42, 61), BackColor = Color.White, Font = UiTypography.Body(12) };
     private readonly Panel _menuFooter = new() { Dock = DockStyle.Bottom, Height = 70, Padding = new Padding(6, 4, 6, 6) };
-    private readonly Label _appVersionLabel = new() { Dock = DockStyle.Top, Height = 30, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.FromArgb(38, 50, 68), ForeColor = Color.FromArgb(190, 208, 230), Font = UiTypography.BodySemibold(9f) };
-    private readonly Label _creatorLabel = new() { Dock = DockStyle.Top, Height = 24, AutoEllipsis = true, Text = "Criado por Bruno Passeti", TextAlign = ContentAlignment.MiddleCenter, Font = UiTypography.Body(8.5f) };
+    private readonly SmoothLabel _appVersionLabel = new() { Dock = DockStyle.Top, Height = 30, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.FromArgb(38, 50, 68), ForeColor = Color.FromArgb(190, 208, 230), Font = UiTypography.BodySemibold(9f) };
+    private readonly SmoothLabel _creatorLabel = new() { Dock = DockStyle.Top, Height = 24, AutoEllipsis = true, Text = "Criado por Bruno Passeti", TextAlign = ContentAlignment.MiddleCenter, Font = UiTypography.Body(8.5f) };
     private readonly Panel _updateRow = new() { Dock = DockStyle.Top, Height = 34, Visible = false };
     private readonly Panel _themeToggleRow = new() { Dock = DockStyle.Bottom, Height = 40, Padding = new Padding(0, 6, 0, 6) };
     private readonly ThemeToggle _themeToggle = new();
@@ -96,7 +96,7 @@ internal sealed partial class MainForm : Form
     private readonly PictureBox _updateAnimation = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.StretchImage, Visible = false, BackColor = Color.Transparent };
     private readonly ThemedProgressBar _updateProgress = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly RoundedButton _updateButton = new() { Dock = DockStyle.Fill, Image = SvgIconLoader.Load("Atualizar.svg", 16), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Text = "", FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, Font = UiTypography.BodySemibold(9f) };
-    private readonly ToolTip _menuToolTip = new();
+    private readonly SmoothToolTip _menuToolTip = new();
     private bool _downloadingUpdate;
     private bool _updateInstallInProgress;
     private TableLayoutPanel _transferView = null!;
@@ -108,7 +108,7 @@ internal sealed partial class MainForm : Form
     private Control _restoreView = null!;
     private Control _updateSicView = null!;
     private Control _configureSicView = null!;
-    private readonly Label _updateSicSummaryLabel = new() { AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 12) };
+    private readonly SmoothLabel _updateSicSummaryLabel = new() { AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 12) };
     private Control _arqEmpView = null!;
     private readonly ThemedListView _folderShortcutList = new() { View = View.Details, BorderStyle = BorderStyle.None, FullRowSelect = true, HideSelection = false, MultiSelect = false, ShowItemToolTips = true, GridLines = false };
     private readonly UnthemedTextBox _folderShortcutName = new() { PlaceholderText = "Ex.: Bases", Height = 30, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.FromArgb(249, 251, 254) };
@@ -119,18 +119,18 @@ internal sealed partial class MainForm : Form
     private readonly ThemedCheckBox _folderShortcutShowAll = new() { Text = "Todos os arquivos", AutoSize = true, Anchor = AnchorStyles.Left, Checked = true };
     private readonly RoundedButton _folderShortcutAddUpdate = new() { Text = "Adicionar / atualizar", Width = 172, Height = 32, BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
     private readonly RoundedButton _folderShortcutRemove = new() { Text = "Remover", Width = 112, Height = 32, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
-    private readonly Label _folderShortcutSummaryLabel = new() { AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 14) };
+    private readonly SmoothLabel _folderShortcutSummaryLabel = new() { AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 14) };
 
     // Tela "Início": logo em destaque e busca de chamado (mesmo fluxo da linha da bandeja).
     private Control _homeView = null!;
     private readonly PlainNavigationButton _homeNav = new() { Text = "", Image = SvgIconLoader.Load("Inicio.svg"), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Dock = DockStyle.Top, Height = 50, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(29, 42, 61), BackColor = Color.White, Font = UiTypography.Body(12) };
     private readonly PictureBox _homeLogo = new() { Size = new Size(600, 400), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent, Anchor = AnchorStyles.None };
     private const string HomeTicketHintText = "Digite o número do chamado para buscar.";
-    private readonly Label _homeTicketTitle = new() { Text = "Buscar chamado", AutoSize = true, Font = UiTypography.BodySemibold(12), ForeColor = Ink, Location = new Point(18, 15) };
+    private readonly SmoothLabel _homeTicketTitle = new() { Text = "Buscar chamado", AutoSize = true, Font = UiTypography.BodySemibold(12), ForeColor = Ink, Location = new Point(18, 15) };
     private readonly UnthemedTextBox _homeTicketBox = new() { PlaceholderText = "Nº do chamado (até 12 dígitos)", Height = 38, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.FromArgb(249, 251, 254) };
     private readonly RoundedButton _homeTicketButton = new() { Text = "Buscar", Width = 200, Height = 34, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, Font = UiTypography.BodySemibold(9f) };
     // Uma única linha de texto serve como dica e, quando há erro, como mensagem vermelha.
-    private readonly Label _homeTicketError = new() { Text = HomeTicketHintText, AutoSize = false, Size = new Size(408, 30), ForeColor = Muted, Font = UiTypography.Body(9f), TextAlign = ContentAlignment.MiddleLeft };
+    private readonly SmoothLabel _homeTicketError = new() { Text = HomeTicketHintText, AutoSize = false, Size = new Size(408, 30), ForeColor = Muted, Font = UiTypography.Body(9f), TextAlign = ContentAlignment.MiddleLeft };
     private bool _homeTicketErrorShown;
 
     // Tela "Copiar SQL": lista filtrável + editor SQL (o mesmo componente das telas ARQEMP/ARQSIST).
@@ -142,7 +142,7 @@ internal sealed partial class MainForm : Form
     private readonly RoundedButton _sqlShortcutSave = new() { Text = "Salvar", Width = 120, Height = 32, BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
     private readonly RoundedButton _sqlShortcutCopy = new() { Text = "Copiar", Width = 100, Height = 32, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
     private readonly RoundedButton _sqlShortcutDelete = new() { Text = "Excluir", Width = 100, Height = 32, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold(9f) };
-    private readonly Label _sqlShortcutSummaryLabel = new() { AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 14) };
+    private readonly SmoothLabel _sqlShortcutSummaryLabel = new() { AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 14) };
     private bool _loadingSqlShortcuts;
     private string? _editingSqlShortcutId;
 
@@ -165,26 +165,26 @@ internal sealed partial class MainForm : Form
     private readonly ThemedCheckBox _vpnRunConnectScript = new() { Text = "Executar script ao conectar a VPN", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Left };
     private readonly ThemedRichTextBox _vpnConnectScript = new() { Size = new Size(760, 130), Multiline = true, WordWrap = false, ScrollBars = RichTextBoxScrollBars.Both, BackColor = Color.FromArgb(18, 25, 38), ForeColor = Color.FromArgb(220, 229, 242), BorderStyle = BorderStyle.None, Font = new Font("Consolas", 10f) };
     private bool _vpnConnectedByApp;
-    private readonly Label _vpnHint = new() { AutoSize = false, Size = new Size(620, 54), ForeColor = Color.FromArgb(97, 113, 134), Font = UiTypography.Body(9f), TextAlign = ContentAlignment.TopLeft };
+    private readonly SmoothLabel _vpnHint = new() { AutoSize = false, Size = new Size(620, 54), ForeColor = Color.FromArgb(97, 113, 134), Font = UiTypography.Body(9f), TextAlign = ContentAlignment.TopLeft };
     private readonly ThemedListView _baseFolders = new() { Dock = DockStyle.Fill, View = View.List, BorderStyle = BorderStyle.None, FullRowSelect = true, HideSelection = false, MultiSelect = false };
     private readonly ComboBox _baseSort = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Font = UiTypography.Body(9f), Width = 196, Height = 30 };
     private string? _lastSelectedBaseFolder;
     private Panel _changeBaseListCard = null!;
     private Panel _resetBaseListCard = null!;
-    private readonly Label _baseFoldersRootLabel = new() { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly SmoothLabel _baseFoldersRootLabel = new() { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft };
     private readonly UnthemedTextBox _selectedBasePath = new() { BorderStyle = BorderStyle.FixedSingle, BackColor = Color.FromArgb(249, 251, 254), Dock = DockStyle.Fill };
     private readonly ThemedListView _resetBaseFolders = new() { Dock = DockStyle.Fill, View = View.List, BorderStyle = BorderStyle.None, FullRowSelect = true, HideSelection = false, MultiSelect = false };
     private readonly ThemedListView _restoreBaseFolders = new() { Dock = DockStyle.Fill, View = View.List, BorderStyle = BorderStyle.None, FullRowSelect = true, HideSelection = false, MultiSelect = false };
-    private readonly Label _restoreBaseFoldersRootLabel = new() { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly SmoothLabel _restoreBaseFoldersRootLabel = new() { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft };
     private Panel? _restoreBaseListCard;
-    private readonly Label _resetBaseFoldersRootLabel = new() { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly SmoothLabel _resetBaseFoldersRootLabel = new() { Dock = DockStyle.Fill, AutoEllipsis = true, ForeColor = Muted, TextAlign = ContentAlignment.MiddleLeft };
     private bool _syncingResetSlFromList;
     private readonly RoundedButton _changeBaseButton = new() { Text = "Trocar base", Width = 118, Height = 30, BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
     private readonly RoundedButton _openBaseFolderButton = new() { Text = "Abrir pasta", Width = 118, Height = 30, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
     private readonly UnthemedTextBox _resetSl = new() { Width = 180, PlaceholderText = "Ex.: 123456 ou Teste_123456" };
     private readonly RoundedButton _resetButton = new() { Text = "Redefinir base", Width = 150, Height = 36, BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
     private readonly RoundedButton _resetCancelButton = new() { Text = "Cancelar", Width = 100, Height = 36, Visible = false, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
-    private readonly Label _resetRootLabel = new() { AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(600, 48), Anchor = AnchorStyles.Top | AnchorStyles.Left };
+    private readonly SmoothLabel _resetRootLabel = new() { AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(600, 48), Anchor = AnchorStyles.Top | AnchorStyles.Left };
     private readonly ThemedTextBox _resetLog = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 25, 38), ForeColor = Color.FromArgb(220, 229, 242), BorderStyle = BorderStyle.None, Font = new Font("Consolas", 10f) };
     private CancellationTokenSource? _resetCancellation;
     private bool _resetRunning;
@@ -194,7 +194,7 @@ internal sealed partial class MainForm : Form
     private readonly RoundedButton _restoreCancelButton = new() { Text = "Cancelar", Width = 100, Height = 36, Visible = false, FlatStyle = FlatStyle.Flat, Font = UiTypography.BodySemibold() };
     private readonly ThemedTextBox _restoreLog = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 25, 38), ForeColor = Color.FromArgb(220, 229, 242), BorderStyle = BorderStyle.None, Font = new Font("Consolas", 10f) };
     private readonly Panel _updateSicProgressRow = new() { Dock = DockStyle.Fill, Visible = false };
-    private readonly Label _updateSicProgressStatus = new() { Text = "", AutoSize = true, ForeColor = Color.FromArgb(91, 110, 132), Visible = false, Location = new Point(2, 0) };
+    private readonly SmoothLabel _updateSicProgressStatus = new() { Text = "", AutoSize = true, ForeColor = Color.FromArgb(91, 110, 132), Visible = false, Location = new Point(2, 0) };
     private readonly Panel _updateSicProgress = new() { Dock = DockStyle.None, BackColor = Color.FromArgb(222, 228, 237), BorderStyle = BorderStyle.FixedSingle, Visible = false, Width = 650, Height = 20 };
     private readonly Panel _updateSicProgressFill = new() { Location = new Point(0, 0), Width = 0, Height = 18, BackColor = Color.FromArgb(31, 111, 235) };
     private int _updateSicProgressPercent;
@@ -497,16 +497,16 @@ internal sealed partial class MainForm : Form
         _saveSicPassword.Checked = !string.IsNullOrWhiteSpace(_settings.ProtectedSicPassword);
         _saveSicPassword.CheckedChanged += (_, _) => SaveSicPasswordPreference();
         _sicPassword.Leave += (_, _) => { if (_saveSicPassword.Checked) SaveSicPasswordPreference(); };
-        var sicPasswordTip = new ToolTip();
+        var sicPasswordTip = new SmoothToolTip();
         sicPasswordTip.SetToolTip(_saveSicPassword, "A senha será protegida pelo Windows para sua conta de usuário.");
-        var sicDynamicPasswordTip = new ToolTip();
+        var sicDynamicPasswordTip = new SmoothToolTip();
         sicDynamicPasswordTip.SetToolTip(_saveSicDynamicPassword, "A senha será protegida pelo Windows para sua conta de usuário.");
 
         _sicDynamicPassword.Text = _settings.GetSicDynamicPassword() ?? "";
         _saveSicDynamicPassword.Checked = !string.IsNullOrWhiteSpace(_settings.ProtectedSicDynamicPassword);
         _saveSicDynamicPassword.CheckedChanged += (_, _) => SaveSicDynamicPasswordPreference();
         _sicDynamicPassword.Leave += (_, _) => { if (_saveSicDynamicPassword.Checked) SaveSicDynamicPasswordPreference(); };
-        var sicDynamicPasswordTip2 = new ToolTip();
+        var sicDynamicPasswordTip2 = new SmoothToolTip();
         sicDynamicPasswordTip2.SetToolTip(_sicDynamicPassword, "Senha do sistema Empresa. Copie com o atalho Ctrl+Alt+X. Ao copiar: o valor informado + (hora × dia × 13).");
         WirePasswordToggle(_password, _passwordVisibilityToggle);
         WirePasswordToggle(_sicPassword, _sicPasswordVisibilityToggle);
@@ -561,7 +561,7 @@ internal sealed partial class MainForm : Form
         UpdateVpnCredentialsEnabled();
         _ = LoadVpnConnectionListAsync();
         if (!_homeView.Visible) AcceptButton = _start; // na tela Início, Enter deve chamar "Buscar"
-        var passwordTip = new ToolTip();
+        var passwordTip = new SmoothToolTip();
         passwordTip.SetToolTip(_savePassword, "A senha será protegida pelo Windows para sua conta de usuário.");
         _start.Click += async (_, _) => await StartFlowAsync();
         _cancel.Click += (_, _) => { if (_running) { _runCancellation?.Cancel(); _cancel.Enabled = false; _status.Text = "Cancelando…"; } };
@@ -1249,7 +1249,7 @@ internal sealed partial class MainForm : Form
         Layout();
         page.Controls.Add(editor, 0, 2);
 
-        var browseMenu = new ContextMenuStrip();
+        var browseMenu = new ContextMenuStrip { Renderer = new TrayMenuRenderer() };
         browseMenu.Items.Add("Pasta...", null, (_, _) => BrowseFolderShortcutFolder());
         browseMenu.Items.Add("Executável (.exe)...", null, (_, _) => BrowseShortcutExecutable());
         _folderShortcutBrowse.Disposed += (_, _) => browseMenu.Dispose();
@@ -2598,7 +2598,7 @@ internal sealed partial class MainForm : Form
 
     private static DataGridView CreateUpdateSicGrid()
     {
-        var grid = new DataGridView
+        var grid = new SmoothDataGridView
         {
             Dock = DockStyle.Fill,
             BorderStyle = BorderStyle.FixedSingle,
@@ -2772,7 +2772,7 @@ internal sealed partial class MainForm : Form
         _updateSicAddRow.Left = topPanel.Width - _updateSicAddRow.Width - _updateSicRemoveRow.Width - 26;
         _updateSicRemoveRow.Left = topPanel.Width - _updateSicRemoveRow.Width - 14;
 
-        var contextMenu = new ContextMenuStrip { ShowImageMargin = false };
+        var contextMenu = new ContextMenuStrip { ShowImageMargin = false, Renderer = new TrayMenuRenderer() };
         contextMenu.Items.Add("Renomear todos os exes", null, (_, _) => SetAllUpdateSicRename(true));
         contextMenu.Items.Add("Não renomear os exes", null, (_, _) => SetAllUpdateSicRename(false));
         _updateSicGrid.ContextMenuStrip = contextMenu;
@@ -5249,6 +5249,7 @@ internal sealed partial class MainForm : Form
             Padding = new Padding(1)
         };
         DialogPositioning.UseMouseMonitor(dialog);
+        NativeTextSmoothing.AttachTree(dialog);
         dialog.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = background });
 
         var clientWidth = dialog.ClientSize.Width - 2;

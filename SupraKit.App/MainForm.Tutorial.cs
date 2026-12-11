@@ -634,11 +634,11 @@ internal sealed partial class MainForm
             private const int BodyWidth = PopupWidth - 36;
 
             private readonly Panel _header = new();
-            private readonly Label _title = new();
+            private readonly SmoothLabel _title = new();
             private readonly RoundedButton _skip = new();
-            private readonly Label _body = new();
+            private readonly SmoothLabel _body = new();
             private readonly Panel _footer = new();
-            private readonly Label _progress = new();
+            private readonly SmoothLabel _progress = new();
             private readonly RoundedButton _previous = new();
             private readonly RoundedButton _next = new();
 

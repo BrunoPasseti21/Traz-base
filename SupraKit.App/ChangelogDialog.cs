@@ -7,6 +7,7 @@ internal sealed class ChangelogDialog : Form
 
     public ChangelogDialog(IWin32Window owner, Version version)
     {
+        NativeTextSmoothing.AttachTree(this);
         var notes = Changelog.GetNotesText(version);
         var dark = owner is MainForm mainForm && mainForm.BackColor.R < 70;
 

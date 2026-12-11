@@ -98,6 +98,7 @@ internal sealed class AppMessageDialog : Form
         (string Label, DialogResult Result, bool Primary)[]? customButtons = null)
     {
         _body = text;
+        NativeTextSmoothing.AttachTree(this);
         _buttons = buttons;
         var ownerControl = owner as Control;
         var dark = ownerControl is not null && ownerControl.BackColor.R < 70;
@@ -312,6 +313,7 @@ internal sealed class PickBaseDialog : Form
 
     public PickBaseDialog(IWin32Window owner, string typed, IReadOnlyList<string> candidates)
     {
+        NativeTextSmoothing.AttachTree(this);
         var ownerControl = owner as Control;
         var dark = ownerControl is not null && ownerControl.BackColor.R < 70;
         var background = dark ? Color.FromArgb(34, 42, 55) : Color.White;
@@ -407,7 +409,7 @@ internal sealed class PickBaseDialog : Form
             var selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
             using var backgroundBrush = new SolidBrush(selected ? selectedRow : inputBackground);
             e.Graphics.FillRectangle(backgroundBrush, e.Bounds);
-            TextRenderer.DrawText(e.Graphics, Path.GetFileName((string)_list.Items[e.Index]), _list.Font, e.Bounds, selected ? Color.White : inputForeground, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            SmoothText.DrawText(e.Graphics, Path.GetFileName((string)_list.Items[e.Index]), _list.Font, e.Bounds, selected ? Color.White : inputForeground, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             e.DrawFocusRectangle();
         };
         _list.DoubleClick += (_, _) => AcceptSelection();
