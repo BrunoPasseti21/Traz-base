@@ -36,9 +36,10 @@ jobs:
           TAG_VALUE=$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("/tmp/release-project.xml").findtext(".//UpdateTag", "").strip())')
           test -n "$TAG_VALUE"
           OLD_VERSION=$(jq -r '.version // "0.0.0"' version.json)
-          export VERSIO OLD_VERSION
+          OLD_TAG=$(jq -r '.tag // "r0"' version.json)
+          export VERSIO OLD_VERSION TAG_VALUE OLD_TAG
           # Editar notas de uma release antiga não deve regredir o manifesto.
-          if ! python3 -c 'import os, sys; v=lambda s: tuple(map(int, s.split("."))) + (0,) * (4-len(s.split("."))); sys.exit(0 if v(os.environ["VERSIO"]) >= v(os.environ["OLD_VERSION"]) else 1)'; then
+          if ! python3 -c 'import os, sys; v=lambda s: tuple(map(int, s.split("."))) + (0,) * (4-len(s.split("."))); r=lambda s: int(s[1:]) if s.startswith("r") and s[1:].isdigit() else 0; sys.exit(0 if (v(os.environ["VERSIO"]), r(os.environ["TAG_VALUE"])) >= (v(os.environ["OLD_VERSION"]), r(os.environ["OLD_TAG"])) else 1)'; then
             echo "Release antiga; manifesto preservado."
             exit 0
           fi
