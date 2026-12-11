@@ -1073,7 +1073,7 @@ internal sealed partial class MainForm : Form
         var page = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(26, 20, 26, 20) };
         page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         page.RowStyles.Add(new RowStyle(SizeType.Absolute, 420)); // logo no topo
-        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 116)); // card de busca
+        page.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // cresce com as métricas do texto
         page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));  // espaço livre abaixo
 
         _homeLogo.Image = LoadHomeLogo();
@@ -1100,6 +1100,21 @@ internal sealed partial class MainForm : Form
         _homeTicketButton.Location = new Point(rowX + controlWidth + gap, 68);
         card.Controls.Add(_homeTicketBox);
         card.Controls.Add(_homeTicketButton);
+
+        var layingOutTicket = false;
+        void LayoutTicketCard()
+        {
+            if (layingOutTicket) return;
+            layingOutTicket = true;
+            try
+            {
+                TextLayout.TicketCard(card, _homeTicketTitle, _homeTicketError, _homeTicketBox, _homeTicketButton);
+            }
+            finally { layingOutTicket = false; }
+        }
+        card.Layout += (_, _) => LayoutTicketCard();
+        _homeTicketError.TextChanged += (_, _) => LayoutTicketCard();
+        LayoutTicketCard();
 
         page.Controls.Add(card, 0, 1);
         return page;
@@ -1207,12 +1222,14 @@ internal sealed partial class MainForm : Form
         var editor = Card();
         editor.MinimumSize = new Size(0, 300);
         editor.Controls.Add(new SmoothLabel { Text = "Adicionar / editar atalho", Font = UiTypography.BodySemibold(11), ForeColor = Ink, AutoSize = true, Location = new Point(18, 13) });
-        editor.Controls.Add(new SmoothLabel { Text = "Nome", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 47) });
+        var nameLabel = new SmoothLabel { Text = "Nome", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 47) };
+        editor.Controls.Add(nameLabel);
         _folderShortcutName.Location = new Point(18, 67);
         _folderShortcutName.Width = 320;
         _folderShortcutName.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         editor.Controls.Add(_folderShortcutName);
-        editor.Controls.Add(new SmoothLabel { Text = "Caminho da pasta ou executável (.exe)", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 107) });
+        var pathLabel = new SmoothLabel { Text = "Caminho da pasta ou executável (.exe)", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 107) };
+        editor.Controls.Add(pathLabel);
         _folderShortcutPath.Location = new Point(18, 127);
         editor.Controls.Add(_folderShortcutPath);
         _folderShortcutBrowse.Location = new Point(0, 127);
@@ -1234,18 +1251,33 @@ internal sealed partial class MainForm : Form
         editor.Controls.Add(_folderShortcutShowBat);
         editor.Controls.Add(_folderShortcutAddUpdate);
         editor.Controls.Add(_folderShortcutRemove);
+        var layingOutShortcuts = false;
         void Layout()
         {
-            var width = editor.ClientSize.Width;
-            AlignFieldButton(_folderShortcutPath, _folderShortcutBrowse, 18, 127, width, _folderShortcutBrowse.Width);
-            _folderShortcutShowExe.Location = new Point(18, 190);
-            _folderShortcutShowBat.Location = new Point(_folderShortcutShowExe.Right + 16, 193);
-            _folderShortcutShowAll.Location = new Point(_folderShortcutShowBat.Right + 16, 193);
-            // Botões sempre abaixo das caixas de seleção, sem sobreposição em telas menores.
-            _folderShortcutAddUpdate.Location = new Point(18, 244);
-            _folderShortcutRemove.Location = new Point(_folderShortcutAddUpdate.Right + 12, 244);
+            if (layingOutShortcuts) return;
+            layingOutShortcuts = true;
+            try
+            {
+                var width = editor.ClientSize.Width;
+                TextLayout.Below(_folderShortcutName, nameLabel);
+                TextLayout.Below(pathLabel, _folderShortcutName, 12);
+                TextLayout.Below(_folderShortcutPath, pathLabel);
+                AlignFieldButton(_folderShortcutPath, _folderShortcutBrowse, _folderShortcutPath.Left, _folderShortcutPath.Top, width, _folderShortcutBrowse.Width);
+                TextLayout.Below(filterLabel, _folderShortcutPath, 12);
+                _folderShortcutShowExe.Location = new Point(nameLabel.Left, filterLabel.Bottom + TextLayout.Gap(editor, 6));
+                _folderShortcutShowBat.Location = new Point(_folderShortcutShowExe.Right + TextLayout.Gap(editor, 16), _folderShortcutShowExe.Top);
+                _folderShortcutShowAll.Location = new Point(_folderShortcutShowBat.Right + TextLayout.Gap(editor, 16), _folderShortcutShowExe.Top);
+                // Botões sempre abaixo das caixas de seleção, sem sobreposição em telas menores.
+                var buttonsTop = Math.Max(_folderShortcutShowExe.Bottom, Math.Max(_folderShortcutShowBat.Bottom, _folderShortcutShowAll.Bottom)) + TextLayout.Gap(editor, 16);
+                _folderShortcutAddUpdate.Location = new Point(nameLabel.Left, buttonsTop);
+                _folderShortcutRemove.Location = new Point(_folderShortcutAddUpdate.Right + TextLayout.Gap(editor, 12), buttonsTop);
+                editor.MinimumSize = new Size(0, _folderShortcutAddUpdate.Bottom + TextLayout.Gap(editor, 18));
+            }
+            finally { layingOutShortcuts = false; }
         }
         editor.Resize += (_, _) => Layout();
+        nameLabel.SizeChanged += (_, _) => Layout();
+        pathLabel.SizeChanged += (_, _) => Layout();
         Layout();
         page.Controls.Add(editor, 0, 2);
 
@@ -4251,50 +4283,61 @@ internal sealed partial class MainForm : Form
         host.Controls.Add(_saveVpnPassword);
         host.Controls.Add(new SmoothLabel { Text = "Máx. tentativas de reconexão", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 215), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
         host.Controls.Add(_vpnReconnectAttempts);
-        host.Controls.Add(new SmoothLabel { Text = "Script ao conectar (.bat/.cmd)", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 255), Height = 30, TextAlign = ContentAlignment.MiddleLeft });
+        var scriptLabel = new SmoothLabel { Text = "Script ao conectar (.bat/.cmd)", AutoSize = false, Width = 205, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(0, 255), TextAlign = ContentAlignment.TopLeft };
+        host.Controls.Add(scriptLabel);
         host.Controls.Add(_vpnRunConnectScript);
         host.Controls.Add(_vpnConnectScript);
         host.Controls.Add(_vpnHint);
 
+        var layingOutVpn = false;
         void LayoutVpnRows()
         {
-            const int fieldLeft = 220;
-            const int buttonWidth = 132;
-            const int rightInset = 18;
+            if (layingOutVpn) return;
+            layingOutVpn = true;
+            try
+            {
+                const int fieldLeft = 220;
+                const int buttonWidth = 132;
+                const int rightInset = 18;
 
-            _useVpn.Location = new Point(24, 2);
-            // Alinha o ícone de ajuda verticalmente com o checkbox (fixo em 26 px).
-            vpnHelp.Location = new Point(0, _useVpn.Location.Y + (_useVpn.Height - 16) / 2);
-            AlignFieldButton(_vpnConnectionName, _vpnRefreshList, fieldLeft, 43, host.ClientSize.Width, buttonWidth);
-            _vpnConnectionName.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            _vpnRefreshList.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _vpnUseManualCredentials.Location = new Point(0, 88);
+                _useVpn.Location = new Point(24, 2);
+                // Alinha o ícone de ajuda verticalmente com o checkbox (fixo em 26 px).
+                vpnHelp.Location = new Point(0, _useVpn.Location.Y + (_useVpn.Height - 16) / 2);
+                AlignFieldButton(_vpnConnectionName, _vpnRefreshList, fieldLeft, 43, host.ClientSize.Width, buttonWidth);
+                _vpnConnectionName.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                _vpnRefreshList.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                _vpnUseManualCredentials.Location = new Point(0, 88);
 
-            _vpnUsername.Location = new Point(fieldLeft, 126);
-            _vpnUsername.Width = Math.Max(120, host.ClientSize.Width - fieldLeft - rightInset);
-            _vpnUsername.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                _vpnUsername.Location = new Point(fieldLeft, 126);
+                _vpnUsername.Width = Math.Max(120, host.ClientSize.Width - fieldLeft - rightInset);
+                _vpnUsername.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
-            _vpnPassword.Location = new Point(fieldLeft, 170);
-            _vpnPassword.Width = Math.Max(120, host.ClientSize.Width - fieldLeft - buttonWidth - rightInset - 8 - 36);
-            _vpnPassword.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            _vpnPasswordVisibilityToggle.Location = new Point(fieldLeft + _vpnPassword.Width + 3, 170);
-            _vpnPasswordVisibilityToggle.Size = new Size(_vpnPasswordVisibilityToggle.Width, _vpnPassword.Height + 2);
-            var saveHeight = _saveVpnPassword.PreferredSize.Height;
-            _saveVpnPassword.Location = new Point(host.ClientSize.Width - buttonWidth, 170 + (30 - saveHeight) / 2);
-            _saveVpnPassword.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+                _vpnPassword.Location = new Point(fieldLeft, 170);
+                _vpnPassword.Width = Math.Max(120, host.ClientSize.Width - fieldLeft - buttonWidth - rightInset - 8 - 36);
+                _vpnPassword.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                _vpnPasswordVisibilityToggle.Location = new Point(fieldLeft + _vpnPassword.Width + 3, 170);
+                _vpnPasswordVisibilityToggle.Size = new Size(_vpnPasswordVisibilityToggle.Width, _vpnPassword.Height + 2);
+                var saveHeight = _saveVpnPassword.PreferredSize.Height;
+                _saveVpnPassword.Location = new Point(host.ClientSize.Width - buttonWidth, 170 + (30 - saveHeight) / 2);
+                _saveVpnPassword.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
-            _vpnReconnectAttempts.Location = new Point(fieldLeft, 215);
-            _vpnReconnectAttempts.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                _vpnReconnectAttempts.Location = new Point(fieldLeft, 215);
+                _vpnReconnectAttempts.Anchor = AnchorStyles.Top | AnchorStyles.Left;
 
-            _vpnRunConnectScript.Location = new Point(fieldLeft, 257);
-            _vpnRunConnectScript.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            _vpnConnectScript.Location = new Point(0, 300);
-            _vpnConnectScript.Size = new Size(Math.Max(120, host.ClientSize.Width - 2 * rightInset), 120);
-            _vpnConnectScript.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                _vpnRunConnectScript.Location = new Point(fieldLeft, 257);
+                _vpnRunConnectScript.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                TextLayout.FitHeight(scriptLabel);
+                _vpnConnectScript.Location = new Point(0, Math.Max(scriptLabel.Bottom, _vpnRunConnectScript.Bottom) + TextLayout.Gap(host, 12));
+                _vpnConnectScript.Size = new Size(Math.Max(120, host.ClientSize.Width - 2 * rightInset), 120);
+                _vpnConnectScript.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
-            _vpnHint.Location = new Point(0, 436);
-            _vpnHint.Width = Math.Max(120, host.ClientSize.Width - 2 * rightInset);
-            _vpnHint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                TextLayout.Below(_vpnHint, _vpnConnectScript, 16);
+                _vpnHint.Width = Math.Max(120, host.ClientSize.Width - 2 * rightInset);
+                TextLayout.FitHeight(_vpnHint);
+                _vpnHint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                host.AutoScrollMinSize = new Size(0, _vpnHint.Bottom + TextLayout.Gap(host, 16));
+            }
+            finally { layingOutVpn = false; }
         }
 
         host.Resize += (_, _) => LayoutVpnRows();

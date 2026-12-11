@@ -9,6 +9,65 @@ namespace SupraKit.Tests;
 public sealed class TextSmoothingTests
 {
     [STATestMethod]
+    public void TicketCard_KeepsHintClearOfTitleAndInputAtLargerFontSizes()
+    {
+        foreach (var factor in new[] { 1f, 1.25f, 1.5f })
+        {
+            using var card = new Panel { Width = 440 };
+            using var titleFont = UiTypography.BodySemibold(12 * factor);
+            using var hintFont = UiTypography.Body(9 * factor);
+            var title = new SmoothLabel { Text = "Buscar chamado", Font = titleFont, AutoSize = true, Location = new Point(16, 12) };
+            var hint = new SmoothLabel { Text = "Digite o número do chamado para buscar.", Font = hintFont, Location = new Point(16, 32) };
+            var input = new TextBox { Location = new Point(16, 68) };
+            var button = new RoundedButton { Text = "Buscar", Location = new Point(230, 68) };
+            card.Controls.AddRange([title, hint, input, button]);
+            TextLayout.TicketCard(card, title, hint, input, button);
+            Assert.IsTrue(hint.Top > title.Bottom);
+            Assert.IsTrue(input.Top > hint.Bottom);
+            Assert.AreEqual(input.Top, button.Top);
+            Assert.IsTrue(card.Height > button.Bottom);
+        }
+    }
+
+    [STATestMethod]
+    public void Lists_RenderSmoothTextInListAndDetailsViews()
+    {
+        foreach (var view in new[] { View.List, View.Details })
+        {
+            using var list = new ThemedListView { View = view, Size = new Size(700, 180),
+                BackColor = Color.FromArgb(34, 42, 55), ForeColor = Color.White, FullRowSelect = true, HideSelection = false };
+            using var font = UiTypography.Body(11);
+            list.Font = font;
+            list.Columns.Add("Nome", 230);
+            list.Columns.Add("Caminho", 430);
+            list.Items.Add(new ListViewItem(["ARACATUBA_34959", @"C:\Projetos\SIC\Desenvolvimento"]));
+            list.Items.Add(new ListViewItem(["Configuração e ação", "SELECT * FROM ARQCAD"]));
+            _ = list.Handle;
+            using var image = new Bitmap(list.Width, list.Height);
+            list.DrawToBitmap(image, list.ClientRectangle);
+            Assert.IsTrue(list.OwnerDraw);
+            Assert.IsTrue(list.Items[0].Bounds.Height >= font.Height);
+            var output = Environment.GetEnvironmentVariable("SUPRAKIT_TEXT_PREVIEW");
+            if (!string.IsNullOrEmpty(output)) image.Save(Path.Combine(output, $"list-{view}.png"));
+        }
+    }
+
+    [STATestMethod]
+    public void WrappedLabels_FitTheirTextAndLeaveSpaceForFields()
+    {
+        foreach (var size in new[] { 9f, 11.25f, 13.5f })
+        {
+            using var font = UiTypography.Body(size);
+            using var label = new SmoothLabel { Text = "Script ao conectar (.bat/.cmd)", Font = font, Width = 205, AutoSize = false };
+            TextLayout.FitHeight(label);
+            Assert.IsTrue(label.Height >= label.GetPreferredSize(new Size(label.Width, 0)).Height);
+            using var field = new TextBox();
+            TextLayout.Below(field, label);
+            Assert.IsTrue(field.Top > label.Bottom);
+        }
+    }
+
+    [STATestMethod]
     public void Components_RenderAtCommonScales()
     {
         foreach (var scale in new[] { 1f, 1.25f, 1.5f })

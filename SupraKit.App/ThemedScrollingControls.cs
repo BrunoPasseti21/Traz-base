@@ -491,6 +491,52 @@ internal sealed class PlainNavigationButton : Button
 
 internal sealed class ThemedListView : ListView, IThemedScrollingControl
 {
+    public ThemedListView()
+    {
+        OwnerDraw = true;
+        DoubleBuffered = true;
+    }
+
+    protected override void OnDrawColumnHeader(DrawListViewColumnHeaderEventArgs e)
+    {
+        e.DrawDefault = true;
+        base.OnDrawColumnHeader(e);
+    }
+
+    protected override void OnDrawItem(DrawListViewItemEventArgs e)
+    {
+        if (View == View.Details) return; // cada coluna é pintada em OnDrawSubItem
+        DrawSmoothItem(e.Graphics, e.Bounds, e.Item.Text, e.Item.Font, e.Item.Selected, e.Item.ForeColor, e.Item.BackColor);
+        if (e.Item.Focused && Focused) e.DrawFocusRectangle();
+    }
+
+    protected override void OnDrawSubItem(DrawListViewSubItemEventArgs e)
+    {
+        if (e.Item is null || e.SubItem is null) return;
+        var style = e.Item.UseItemStyleForSubItems ? e.Item : null;
+        DrawSmoothItem(e.Graphics, e.Bounds, e.SubItem.Text, style?.Font ?? e.SubItem.Font,
+            e.Item.Selected && (FullRowSelect || e.ColumnIndex == 0),
+            style?.ForeColor ?? e.SubItem.ForeColor, style?.BackColor ?? e.SubItem.BackColor,
+            e.Header?.TextAlign ?? HorizontalAlignment.Left);
+        if (e.ColumnIndex == 0 && e.Item.Focused && Focused)
+            ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(e.Bounds, -1, -1));
+    }
+
+    private void DrawSmoothItem(Graphics graphics, Rectangle bounds, string text, Font font,
+        bool selected, Color foreground, Color background, HorizontalAlignment alignment = HorizontalAlignment.Left)
+    {
+        var highlight = selected && (Focused || !HideSelection);
+        var fill = highlight ? TrayMenuTheme.Selected : background;
+        using (var brush = new SolidBrush(fill)) graphics.FillRectangle(brush, bounds);
+        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+        flags |= alignment == HorizontalAlignment.Center ? TextFormatFlags.HorizontalCenter
+            : alignment == HorizontalAlignment.Right ? TextFormatFlags.Right : TextFormatFlags.Left;
+        if (RightToLeft == RightToLeft.Yes) flags |= TextFormatFlags.RightToLeft;
+        var textBounds = Rectangle.Inflate(bounds, -4, 0);
+        SmoothText.DrawText(graphics, text, font, textBounds,
+            !Enabled ? SystemColors.GrayText : highlight ? TrayMenuTheme.Text : foreground, flags);
+    }
+
     protected override CreateParams CreateParams
     {
         get
