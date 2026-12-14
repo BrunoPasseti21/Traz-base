@@ -2705,9 +2705,9 @@ internal sealed partial class MainForm : Form
         _updateSicProgress.Location = new Point(2, 24);
         _updateSicProgress.Controls.Add(_updateSicProgressFill);
         _updateSicProgress.Resize += (_, _) => UpdateUpdateSicProgressFillWidth();
-        _updateSicProgressRow.Resize += (_, _) => _updateSicProgress.Width = Math.Max(100, _updateSicProgressRow.ClientSize.Width - 4);
         _updateSicProgressRow.Controls.Add(_updateSicProgressStatus);
         _updateSicProgressRow.Controls.Add(_updateSicProgress);
+        ConfigureProgressLayout(_updateSicProgressRow, _updateSicProgressStatus, _updateSicProgress);
         page.Controls.Add(_updateSicProgressRow, 0, 3);
 
         return page;
@@ -4376,10 +4376,32 @@ internal sealed partial class MainForm : Form
         _progress.Size = new Size(650, 20);
         _progress.Controls.Add(_progressFill);
         _progress.Resize += (_, _) => UpdateProgressFill();
-        _progressFooter.Resize += (_, _) => _progress.Width = Math.Max(100, _progressFooter.ClientSize.Width - 4);
         _progressFooter.Controls.Add(_status);
         _progressFooter.Controls.Add(_progress);
+        ConfigureProgressLayout(_progressFooter, _status, _progress);
         return _progressFooter;
+    }
+
+    private static void ConfigureProgressLayout(Panel host, Label status, Panel progress)
+    {
+        void LayoutProgress()
+        {
+            var gap = (int)Math.Ceiling(6 * host.DeviceDpi / 96d);
+            progress.Top = status.Bottom + gap;
+            progress.Width = Math.Max(1, host.ClientSize.Width - progress.Left - 2);
+            if (host.Visible && host.Parent is TableLayoutPanel page)
+            {
+                var row = page.GetRow(host);
+                var height = Math.Max(56, progress.Bottom + gap + host.Margin.Vertical);
+                if (page.RowStyles[row].Height != height)
+                    page.RowStyles[row].Height = height;
+            }
+        }
+
+        host.Layout += (_, _) => LayoutProgress();
+        status.SizeChanged += (_, _) => LayoutProgress();
+        host.VisibleChanged += (_, _) => LayoutProgress();
+        LayoutProgress();
     }
 
     private Control BuildLogPanel()
