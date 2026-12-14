@@ -499,7 +499,15 @@ internal sealed class ThemedListView : ListView, IThemedScrollingControl
 
     protected override void OnDrawColumnHeader(DrawListViewColumnHeaderEventArgs e)
     {
-        e.DrawDefault = true;
+        e.DrawDefault = !ThemeState.IsDark;
+        if (ThemeState.IsDark)
+        {
+            DrawSmoothItem(e.Graphics, e.Bounds, e.Header?.Text ?? string.Empty, Font,
+                false, ForeColor, Color.FromArgb(25, 25, 25),
+                e.Header?.TextAlign ?? HorizontalAlignment.Left);
+            using var border = new Pen(Color.FromArgb(65, 79, 98));
+            e.Graphics.DrawLine(border, e.Bounds.Right - 1, e.Bounds.Top, e.Bounds.Right - 1, e.Bounds.Bottom - 1);
+        }
         base.OnDrawColumnHeader(e);
     }
 
@@ -565,6 +573,19 @@ internal sealed class ThemedTextBox : TextBox, IThemedScrollingControl
 
 internal sealed class ThemedRichTextBox : RichTextBox, IThemedScrollingControl
 {
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        const int emSetTypographyOptions = 0x0400 + 202;
+        const int advancedTypography = 1;
+        const int disableCustomTextOutput = 4;
+        var options = new IntPtr(advancedTypography | disableCustomTextOutput);
+        SendTypographyMessage(Handle, emSetTypographyOptions, options, options);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern IntPtr SendTypographyMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
     protected override CreateParams CreateParams
     {
         get

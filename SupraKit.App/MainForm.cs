@@ -1548,7 +1548,8 @@ internal sealed partial class MainForm : Form
         editorHost.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
         editorHost.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var formCard = Card();
-        formCard.Controls.Add(new SmoothLabel { Text = "Nome do comando", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 10) });
+        var titleLabel = new SmoothLabel { Text = "Nome do comando", AutoSize = true, ForeColor = Muted, Font = UiTypography.Body(9f), Location = new Point(18, 10) };
+        formCard.Controls.Add(titleLabel);
         _sqlShortcutTitle.Location = new Point(18, 32);
         _sqlShortcutTitle.Width = 360;
         formCard.Controls.Add(_sqlShortcutTitle);
@@ -1559,13 +1560,17 @@ internal sealed partial class MainForm : Form
         }
         void LayoutButtons()
         {
+            TextLayout.Below(_sqlShortcutTitle, titleLabel);
             var right = Math.Max(520, formCard.ClientSize.Width - 18);
             _sqlShortcutDelete.Location = new Point(right - _sqlShortcutDelete.Width, _sqlShortcutTitle.Top);
             _sqlShortcutCopy.Location = new Point(_sqlShortcutDelete.Left - 12 - _sqlShortcutCopy.Width, _sqlShortcutTitle.Top);
             _sqlShortcutSave.Location = new Point(_sqlShortcutCopy.Left - 12 - _sqlShortcutSave.Width, _sqlShortcutTitle.Top);
             _sqlShortcutTitle.Width = Math.Max(140, Math.Min(360, _sqlShortcutSave.Left - 18 - 20));
+            editorHost.RowStyles[0].Height = Math.Max(84,
+                Math.Max(_sqlShortcutTitle.Bottom, _sqlShortcutSave.Bottom) + TextLayout.Gap(formCard, 12) + formCard.Margin.Vertical);
         }
         formCard.Resize += (_, _) => LayoutButtons();
+        titleLabel.SizeChanged += (_, _) => LayoutButtons();
         LayoutButtons();
         editorHost.Controls.Add(formCard, 0, 0);
         editorHost.Controls.Add(BuildEditorCard("Comando SQL", _sqlShortcutEditor), 0, 1);
@@ -3493,14 +3498,22 @@ internal sealed partial class MainForm : Form
         {
             Location = new Point(16, 38),
             Size = new Size(Math.Max(100, card.ClientSize.Width - 50), Math.Max(60, card.ClientSize.Height - 56)),
-            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+            Anchor = AnchorStyles.Top | AnchorStyles.Left
         };
         editorHost.Controls.Add(editor);
         editorHost.Resize += (_, _) => editor.Size = editorHost.ClientSize;
         editor.Dock = DockStyle.Fill;
         card.Controls.Add(heading);
         card.Controls.Add(editorHost);
-        card.Resize += (_, _) => editorHost.Size = new Size(Math.Max(100, card.ClientSize.Width - 50), Math.Max(60, card.ClientSize.Height - 56));
+        void LayoutEditor()
+        {
+            TextLayout.Below(editorHost, heading);
+            editorHost.Size = new Size(Math.Max(100, card.ClientSize.Width - 50),
+                Math.Max(1, card.ClientSize.Height - editorHost.Top - TextLayout.Gap(card, 18)));
+        }
+        card.Resize += (_, _) => LayoutEditor();
+        heading.SizeChanged += (_, _) => LayoutEditor();
+        LayoutEditor();
         return card;
     }
 
