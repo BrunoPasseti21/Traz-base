@@ -5454,32 +5454,35 @@ internal sealed partial class MainForm : Form
     /// </summary>
     private async Task CopyWithVpnRetryAsync(string source, string destination, CancellationToken token)
     {
-        var maxReconnects = Math.Clamp(_settings.VpnReconnectAttempts, 1, 10);
+        var transfer = new ResumableBaseCopy();
+        const int maxAttempts = 5;
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                await CopyDirectoryAsync(source, destination, token);
+                token.ThrowIfCancellationRequested();
+                await CopyDirectoryAsync(source, destination, token, transfer);
                 return;
             }
-            catch (Exception ex) when (attempt <= maxReconnects && _settings.UseVpn && !token.IsCancellationRequested && IsNetworkError(ex))
+            catch (Exception ex) when (attempt < maxAttempts && !token.IsCancellationRequested && IsNetworkError(ex))
             {
                 if (token.IsCancellationRequested) token.ThrowIfCancellationRequested();
-                SetStatus($"Conexão perdida. Reconectando à VPN… (tentativa {attempt} de {maxReconnects})");
+                SetStatus($"Conexão perdida. Nova tentativa {attempt + 1} de {maxAttempts}…");
                 Log($"A cópia dos arquivos falhou por causa da conexão ({ex.Message}).");
-                var vpnName = _settings.VpnConnectionName.Trim();
-                try { await VpnConnection.DisconnectAsync(vpnName); } catch { }
-                if (!await ConnectVpnForReconnectAsync(vpnName, token))
+                if (_settings.UseVpn)
                 {
-                    var details = $"A VPN '{vpnName}' caiu durante a cópia e não foi possível reconectar — tente novamente.";
-                    Log(details);
-                    throw new IOException(details, ex);
+                    try
+                    {
+                        await ConnectVpnForReconnectAsync(_settings.VpnConnectionName.Trim(), token);
+                    }
+                    catch (Exception vpnEx) when (vpnEx is not OperationCanceledException)
+                    {
+                        Log($"Não foi possível reconectar à VPN: {vpnEx.Message}");
+                    }
                 }
 
-                Log($"Conexão restabelecida. Copiando tudo de novo, substituindo o que já tinha sido baixado (tentativa {attempt + 1}).");
-                try { if (Directory.Exists(destination)) Directory.Delete(destination, recursive: true); }
-                catch (Exception cleanupEx) { Log($"Não foi possível limpar a pasta de destino antes da nova cópia: {cleanupEx.Message}"); }
-                Directory.CreateDirectory(destination);
+                Log($"Retomando os arquivos já transferidos na tentativa {attempt + 1} de {maxAttempts}.");
+                await Task.Delay(TimeSpan.FromSeconds(2), token);
             }
         }
     }
@@ -5494,7 +5497,7 @@ internal sealed partial class MainForm : Form
         return result.Success;
     }
 
-    private async Task CopyDirectoryAsync(string source, string destination, CancellationToken token)
+    private async Task CopyDirectoryAsync(string source, string destination, CancellationToken token, ResumableBaseCopy transfer)
     {
         var files = Directory.GetFiles(source, "*", SearchOption.AllDirectories);
         var directories = Directory.GetDirectories(source, "*", SearchOption.AllDirectories);
@@ -5519,7 +5522,7 @@ internal sealed partial class MainForm : Form
             token.ThrowIfCancellationRequested();
             var target = Path.Combine(destination, Path.GetRelativePath(source, file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            await CopyFileAsync(file, target, token, delta =>
+            await transfer.CopyAsync(file, target, token, delta =>
             {
                 bytesCopied += delta;
                 var percent = totalBytes == 0 ? 100 : (int)Math.Min(100, bytesCopied * 100d / totalBytes);
