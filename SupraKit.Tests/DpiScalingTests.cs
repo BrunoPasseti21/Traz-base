@@ -9,6 +9,25 @@ namespace SupraKit.Tests;
 public sealed class DpiScalingTests
 {
     [STATestMethod]
+    public void CenteredHomeControls_KeepSizeAfterInitiallyNarrowLayout()
+    {
+        using var page = new TableLayoutPanel { Size = new Size(200, 100), ColumnCount = 1, RowCount = 2 };
+        page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        page.RowStyles.Add(new RowStyle(SizeType.Absolute, 420));
+        page.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var logo = new PictureBox { Size = new Size(600, 400), MinimumSize = new Size(600, 400), Anchor = AnchorStyles.None };
+        var card = new Panel { Size = new Size(440, 116), MinimumSize = new Size(440, 116), Anchor = AnchorStyles.None };
+        page.Controls.Add(logo, 0, 0);
+        page.Controls.Add(card, 0, 1);
+        page.PerformLayout();
+        page.Size = new Size(1030, 800);
+        page.PerformLayout();
+        Assert.AreEqual(new Size(600, 400), logo.Size);
+        Assert.AreEqual(440, card.Width);
+        Assert.AreEqual((page.ClientSize.Width - card.Width) / 2, card.Left, 1);
+    }
+
+    [STATestMethod]
     public void MonitorChanges_ScaleControlsAndRestoreOriginalSizes()
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);

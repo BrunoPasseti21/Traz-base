@@ -124,7 +124,7 @@ internal sealed partial class MainForm : DpiScaledForm
     // Tela "Início": logo em destaque e busca de chamado (mesmo fluxo da linha da bandeja).
     private Control _homeView = null!;
     private readonly PlainNavigationButton _homeNav = new() { Text = "", Image = SvgIconLoader.Load("Inicio.svg"), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Dock = DockStyle.Top, Height = 50, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(29, 42, 61), BackColor = Color.White, Font = UiTypography.Body(12) };
-    private readonly PictureBox _homeLogo = new() { Size = new Size(600, 400), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent, Anchor = AnchorStyles.None };
+    private readonly PictureBox _homeLogo = new() { Size = new Size(600, 400), MinimumSize = new Size(600, 400), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent, Anchor = AnchorStyles.None };
     private const string HomeTicketHintText = "Digite o número do chamado para buscar.";
     private readonly SmoothLabel _homeTicketTitle = new() { Text = "Buscar chamado", AutoSize = true, Font = UiTypography.BodySemibold(12), ForeColor = Ink, Location = new Point(18, 15) };
     private readonly UnthemedTextBox _homeTicketBox = new() { PlaceholderText = "Nº do chamado (até 12 dígitos)", Height = 38, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.FromArgb(249, 251, 254) };
@@ -260,7 +260,6 @@ internal sealed partial class MainForm : DpiScaledForm
 
     public MainForm()
     {
-        SuspendLayout();
         NativeTextSmoothing.AttachTree(this);
         _lastSelectedBaseFolder = _settings.LastSelectedBaseFolder;
         MigrateLegacySqlScripts();
@@ -735,7 +734,6 @@ internal sealed partial class MainForm : DpiScaledForm
                 }
             }
         };
-        ResumeLayout(true);
     }
 
     protected override void OnResize(EventArgs e)
@@ -1084,6 +1082,7 @@ internal sealed partial class MainForm : DpiScaledForm
         var card = Card();
         card.Dock = DockStyle.None;
         card.Size = new Size(440, 116);
+        card.MinimumSize = card.Size;
         card.Anchor = AnchorStyles.None; // centraliza o card na célula
         _homeTicketTitle.Location = new Point(16, 12);
         card.Controls.Add(_homeTicketTitle);
