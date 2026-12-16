@@ -6008,7 +6008,7 @@ internal sealed partial class MainForm : Form
     }
 
     /// <summary>O ícone da bandeja só existe visualmente com a janela oculta ou minimizada (segundo plano).</summary>
-    private bool ShouldShowTrayIcon() => !Visible || WindowState == FormWindowState.Minimized;
+    private bool ShouldShowTrayIcon() => !IsDisposed && !Disposing;
 
     private void RefreshTrayIconVisibility()
     {
