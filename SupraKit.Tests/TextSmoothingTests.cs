@@ -184,6 +184,27 @@ public sealed class TextSmoothingTests
         }
     }
 
+    [STATestMethod]
+    public void SmoothSqlEditor_PreservesTypographyAndFormattingAfterThemeChange()
+    {
+        using var editor = new ThemedRichTextBox
+        {
+            SmoothTextRendering = true,
+            Font = new Font("Consolas", 11f),
+            Text = "SELECT 'ação' FROM EMPRESA; -- comentário"
+        };
+        NativeTextSmoothing.AttachTree(editor);
+        editor.Select(0, 6);
+        editor.SelectionColor = Color.CornflowerBlue;
+        var rtf = editor.Rtf;
+        for (var iteration = 0; iteration < 2; iteration++)
+        {
+            Assert.AreEqual(1L, SendMessage(editor.Handle, 0x0400 + 203, IntPtr.Zero, IntPtr.Zero).ToInt64() & 5);
+            Assert.AreEqual(rtf, editor.Rtf);
+            if (iteration == 0) editor.RefreshNativeTheme();
+        }
+    }
+
     private static NativeTextSmoothing.LogFont AssertSmooth(Control control)
     {
         var font = SendMessage(control.Handle, 0x0031, IntPtr.Zero, IntPtr.Zero);

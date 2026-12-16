@@ -238,8 +238,8 @@ internal sealed partial class MainForm : Form
     private RoundedButton? _arqSistTestButton;
     private RoundedButton? _arqEmpBrowseButton;
     private RoundedButton? _arqSistBrowseButton;
-    private readonly RichTextBox _arqEmpEditor = CreateSqlEditor();
-    private readonly RichTextBox _arqSistEditor = CreateSqlEditor();
+    private readonly RichTextBox _arqEmpEditor = CreateSqlEditor(smoothTextRendering: true);
+    private readonly RichTextBox _arqSistEditor = CreateSqlEditor(smoothTextRendering: true);
     private readonly RichTextBox _arqEmpOutput = CreateSqlOutput();
     private readonly RichTextBox _arqSistOutput = CreateSqlOutput();
     private readonly System.Windows.Forms.Timer _commandSaveTimer = new() { Interval = 700 };
@@ -3517,8 +3517,9 @@ internal sealed partial class MainForm : Form
         return card;
     }
 
-    private static ThemedRichTextBox CreateSqlEditor() => new()
+    private static ThemedRichTextBox CreateSqlEditor(bool smoothTextRendering = false) => new()
     {
+        SmoothTextRendering = smoothTextRendering,
         Dock = DockStyle.Fill,
         Multiline = true,
         AcceptsTab = true,

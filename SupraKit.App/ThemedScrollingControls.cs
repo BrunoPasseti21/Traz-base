@@ -573,6 +573,9 @@ internal sealed class ThemedTextBox : TextBox, IThemedScrollingControl
 
 internal sealed class ThemedRichTextBox : RichTextBox, IThemedScrollingControl
 {
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public bool SmoothTextRendering { get; init; }
+
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
@@ -580,7 +583,8 @@ internal sealed class ThemedRichTextBox : RichTextBox, IThemedScrollingControl
         const int advancedTypography = 1;
         const int disableCustomTextOutput = 4;
         var options = new IntPtr(advancedTypography | disableCustomTextOutput);
-        SendTypographyMessage(Handle, emSetTypographyOptions, options, options);
+        var enabled = SmoothTextRendering ? new IntPtr(advancedTypography) : options;
+        SendTypographyMessage(Handle, emSetTypographyOptions, enabled, options);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
