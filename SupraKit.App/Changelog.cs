@@ -4,6 +4,13 @@ internal static class Changelog
 {
     private static readonly IReadOnlyDictionary<string, string[]> Notes = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
+        ["1.0.6"] =
+        [
+            "Transferência de bases com até cinco tentativas e retomada dos arquivos durante a operação após falhas de rede.",
+            "Melhorias na suavização dos textos, nos cabeçalhos do tema escuro e no espaçamento das barras de progresso.",
+            "Melhorias na apresentação e renderização dos textos SQL em Comandos ARQEMP e ARQSIST.",
+            "Ícone da bandeja permanece visível com a janela aberta.",
+        ],
         ["1.0.5"] =
         [
             "Reconstrução r2: instalador encerra automaticamente o SupraKit, inclusive em segundo plano, antes de substituir os arquivos; suavização dos títulos e rótulos da interface.",
