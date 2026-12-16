@@ -6,6 +6,7 @@ internal static class Changelog
     {
         ["1.0.6"] =
         [
+            "Reconstrução r2: corrigida a escala automática da janela ao alternar entre monitores com 100%, 125% e 150%, evitando cortes nos textos.",
             "Transferência de bases com até cinco tentativas e retomada dos arquivos durante a operação após falhas de rede.",
             "Melhorias na suavização dos textos, nos cabeçalhos do tema escuro e no espaçamento das barras de progresso.",
             "Melhorias na apresentação e renderização dos textos SQL em Comandos ARQEMP e ARQSIST.",
