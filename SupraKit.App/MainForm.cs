@@ -15,7 +15,7 @@ using System.Text;
 
 namespace SupraKit.App;
 
-internal sealed partial class MainForm : Form
+internal sealed partial class MainForm : DpiScaledForm
 {
     private readonly AppSettings _settings = AppSettings.Load();
     private readonly Dictionary<string, TextBox> _fields = new();
@@ -260,6 +260,7 @@ internal sealed partial class MainForm : Form
 
     public MainForm()
     {
+        SuspendLayout();
         NativeTextSmoothing.AttachTree(this);
         _lastSelectedBaseFolder = _settings.LastSelectedBaseFolder;
         MigrateLegacySqlScripts();
@@ -734,6 +735,7 @@ internal sealed partial class MainForm : Form
                 }
             }
         };
+        ResumeLayout(true);
     }
 
     protected override void OnResize(EventArgs e)
