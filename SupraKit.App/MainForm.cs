@@ -594,8 +594,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _updateSicAddRow.Click += (_, _) => AddUpdateSicRow();
         _updateSicRemoveRow.Click += (_, _) => RemoveSelectedUpdateSicRows();
         _updateSicGrid.DataError += (_, _) => { /* coleções do GridType já validam; evita popup nativo com recortes estriduais */ };
-        _updateSicGrid.CellValueChanged += (_, _) => { if (_updateSicGrid.IsCurrentCellInEditMode) _updateSicGrid.CommitEdit(DataGridViewDataErrorContexts.Commit); SyncUpdateSicEntriesFromGrid(); RefreshUpdateSicSummary(); QueueSettingsSave(); };
-        _updateSicGrid.CurrentCellDirtyStateChanged += (_, _) => { if (_updateSicGrid.IsCurrentCellDirty) _updateSicGrid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
+        _updateSicGrid.CellValueChanged += (_, _) => { SyncUpdateSicEntriesFromGrid(); RefreshUpdateSicSummary(); QueueSettingsSave(); };
         _restoreButton.Click += async (_, _) => await RestoreBaseAsync();
         _restoreCancelButton.Click += (_, _) => _restoreCancellation?.Cancel();
         _resetButton.Click += async (_, _) => await ResetBaseAsync();
@@ -2634,7 +2633,7 @@ internal sealed partial class MainForm : DpiScaledForm
         if (_restoreLogTargets.Count == 0) _restoreLog.Clear();
     }
 
-    private static DataGridView CreateUpdateSicGrid()
+    internal static DataGridView CreateUpdateSicGrid()
     {
         var grid = new SmoothDataGridView
         {
@@ -2645,10 +2644,17 @@ internal sealed partial class MainForm : DpiScaledForm
             AllowUserToDeleteRows = false,
             AllowUserToResizeRows = false,
             MultiSelect = false,
-            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            SelectionMode = DataGridViewSelectionMode.CellSelect,
+            EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2,
+            ClipboardCopyMode = DataGridViewClipboardCopyMode.EnableWithoutHeaderText,
             AutoGenerateColumns = false,
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
             RowTemplate = new DataGridViewRow { Height = 30 }
+        };
+        grid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (grid.CurrentCell is DataGridViewCheckBoxCell && grid.IsCurrentCellDirty)
+                grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
         };
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Source", HeaderText = "Caminho de sincronização", DataPropertyName = nameof(UpdateSicEntry.SourceRoot), FillWeight = 34, MinimumWidth = 180 });
         grid.Columns.Add(new DataGridViewButtonColumn { Name = "BrowseSource", HeaderText = "…", FillWeight = 4, MinimumWidth = 32, FlatStyle = FlatStyle.Flat, UseColumnTextForButtonValue = true, Text = "…" });
