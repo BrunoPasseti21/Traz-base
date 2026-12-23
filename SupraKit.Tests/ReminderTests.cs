@@ -59,6 +59,18 @@ public sealed class ReminderTests
     }
 
     [TestMethod]
+    public void CustomAudioUsesSilentNotificationAndAppSnooze()
+    {
+        var xml = new Windows.Data.Xml.Dom.XmlDocument();
+        xml.LoadXml(ToastNotifier.ReminderXml(new Reminder { Name = "Teste", Loop = true }, 17, 10, custom: true));
+        Assert.IsNotNull(xml.SelectSingleNode("//audio[@silent='true' and not(@src)]"));
+        Assert.IsNotNull(xml.SelectSingleNode("//action[@activationType='foreground' and @arguments='snooze']"));
+        Assert.IsFalse(ReminderAudio.Available("https://example.org/test.mp3"));
+        Assert.IsFalse(ReminderAudio.Available(typeof(MainForm).Assembly.Location));
+        Assert.IsFalse(ReminderAudio.Available(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wav")));
+    }
+
+    [TestMethod]
     public void WindowsReminderUsesSystemActionsAndConfiguredSound()
     {
         var item = new Reminder { Name = "Reunião & café", Note = "🔔 <receba> https://example.org/?a=1&b=2", Loop = true };
@@ -113,6 +125,7 @@ public sealed class ReminderTests
                 NativeTextSmoothing.AttachTree(host);
                 host.Controls.Add(view);
                 host.CreateControl();
+                if (view.Controls.OfType<NumericUpDown>().Any()) view.Controls.OfType<ComboBox>().Single().SelectedIndex = 10;
                 if (view.Controls.OfType<MaskedTextBox>().Any())
                 {
                     var days = view.Controls.OfType<FlowLayoutPanel>().SelectMany(row => row.Controls.OfType<ThemedCheckBox>()).ToArray();
@@ -137,6 +150,8 @@ public sealed class ReminderTests
                 if (view.Controls.OfType<NumericUpDown>().Any())
                 {
                     var sounds = view.Controls.OfType<ComboBox>().Single();
+                    Assert.AreEqual("Som personalizado", sounds.Text);
+                    Assert.IsTrue(view.Controls.OfType<TextBox>().Single().Visible);
                     foreach (string sound in sounds.Items)
                     {
                         int required = TextRenderer.MeasureText(sound, sounds.Font).Width + SystemInformation.VerticalScrollBarWidth;

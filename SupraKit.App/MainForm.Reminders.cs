@@ -8,6 +8,7 @@ internal sealed partial class MainForm
 {
     private Control _reminderView = null!;
     private Form? _activeAlert;
+    private readonly Dictionary<Reminder, ReminderAudio> _playing = new();
     private readonly HashSet<Reminder> _failedNotifications = [];
     private readonly System.Windows.Forms.Timer _reminderClock = new() { Interval = 1000 };
 
@@ -26,6 +27,8 @@ internal sealed partial class MainForm
         {
             _reminderClock.Dispose();
             _activeAlert?.Dispose();
+            foreach (var audio in _playing.Values) audio.Dispose();
+            _playing.Clear();
         };
         return page;
     }
@@ -190,7 +193,7 @@ internal sealed partial class MainForm
     private TabPage BuildReminderSettings()
     {
         var tab = new TabPage("Lembretes") { BackColor = Surface };
-        tab.Controls.Add(ReminderPreferences(_settings, () => _activeAlert != null));
+        tab.Controls.Add(ReminderPreferences(_settings, () => _activeAlert != null || _playing.Count > 0));
         return tab;
     }
 
@@ -200,6 +203,7 @@ internal sealed partial class MainForm
         var minutes = new NumericUpDown { Minimum = 1, Maximum = 1440, Value = Math.Clamp(settings.SnoozeMinutes, 1, 1440), Width = 130 };
         var sounds = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, Margin = new Padding(3, 3, 3, 14) };
         for (int i = 1; i <= 10; i++) sounds.Items.Add($"Alarme do Windows {i:00}");
+        int custom = sounds.Items.Add("Som personalizado");
         void FitSoundNames()
         {
             var longest = sounds.Items.Cast<string>().Max(name => TextRenderer.MeasureText(name, sounds.Font).Width);
@@ -210,22 +214,68 @@ internal sealed partial class MainForm
         sounds.FontChanged += (_, _) => FitSoundNames();
         sounds.DpiChangedAfterParent += (_, _) => FitSoundNames();
         sounds.HandleCreated += (_, _) => FitSoundNames();
-        sounds.SelectedIndex = Math.Clamp(settings.ReminderSound, 0, 9);
+        var file = new TextBox { ReadOnly = true, Dock = DockStyle.Top, Text = settings.ReminderSoundFile, AccessibleName = "Arquivo de áudio" };
         var preview = new SoundPlayer();
-        panel.Disposed += (_, _) => preview.Dispose();
-        panel.Controls.AddRange([Caption("Soneca em minutos (1 a 1440)"), minutes, Caption("Som do lembrete"),
-            sounds, ReminderRow(ReminderButton("Ouvir", () =>
+        var customPreview = new ReminderAudio();
+        void StopPreview()
+        {
+            customPreview.Dispose();
+            if (alertOpen?.Invoke() != true && !string.IsNullOrEmpty(preview.SoundLocation)) preview.Stop();
+        }
+        var browse = ReminderButton("Escolher arquivo", () =>
+        {
+            using var dialog = new OpenFileDialog
             {
-                if (alertOpen?.Invoke() != true) PlayAlarm(preview, sounds.SelectedIndex, false);
-            }),
-                ReminderButton("Salvar", () =>
-                {
-                    var previous = (settings.SnoozeMinutes, settings.ReminderSound);
-                    settings.SnoozeMinutes = (int)minutes.Value;
-                    settings.ReminderSound = sounds.SelectedIndex;
-                    if (SaveReminders(settings, panel)) MessageBox.Show(panel, "Preferências salvas.", "Lembretes");
-                    else (settings.SnoozeMinutes, settings.ReminderSound) = previous;
-                }))]);
+                Title = "Escolha o som do lembrete",
+                Filter = "Áudio (*.mp3, *.wav, *.m4a, *.flac)|*.mp3;*.wav;*.m4a;*.flac",
+                RestoreDirectory = true
+            };
+            if (dialog.ShowDialog(panel) != DialogResult.OK) return;
+            StopPreview();
+            file.Text = dialog.FileName;
+            file.SelectionStart = file.TextLength;
+            file.ScrollToCaret();
+        });
+        browse.Width = 168;
+        bool Valid()
+        {
+            if (sounds.SelectedIndex != custom || ReminderAudio.Available(file.Text)) return true;
+            MessageBox.Show(panel, "Escolha um arquivo local MP3, WAV, M4A ou FLAC disponível.", "Lembretes");
+            return false;
+        }
+        sounds.SelectedIndexChanged += (_, _) =>
+        {
+            StopPreview();
+            file.Visible = browse.Visible = sounds.SelectedIndex == custom;
+        };
+        sounds.SelectedIndex = Math.Clamp(settings.ReminderSound, 0, custom);
+        panel.VisibleChanged += (_, _) => { if (!panel.Visible) StopPreview(); };
+        panel.Disposed += (_, _) => { customPreview.Dispose(); preview.Dispose(); };
+        void Listen()
+        {
+            if (alertOpen?.Invoke() == true || !Valid()) return;
+            StopPreview();
+            if (sounds.SelectedIndex != custom) PlayAlarm(preview, sounds.SelectedIndex, false);
+            else customPreview.Play(file.Text, false, () =>
+            {
+                if (panel.IsHandleCreated) panel.BeginInvoke(() =>
+                    MessageBox.Show(panel, "Não foi possível reproduzir o arquivo selecionado.", "Lembretes"));
+            });
+        }
+        void Save()
+        {
+            if (!Valid()) return;
+            StopPreview();
+            var previous = (settings.SnoozeMinutes, settings.ReminderSound, settings.ReminderSoundFile);
+            settings.SnoozeMinutes = (int)minutes.Value;
+            settings.ReminderSound = sounds.SelectedIndex;
+            settings.ReminderSoundFile = file.Text;
+            if (SaveReminders(settings, panel)) MessageBox.Show(panel, "Preferências salvas.", "Lembretes");
+            else (settings.SnoozeMinutes, settings.ReminderSound, settings.ReminderSoundFile) = previous;
+        }
+        panel.Controls.AddRange([Caption("Soneca em minutos (1 a 1440)"), minutes, Caption("Som do lembrete"),
+            sounds, file, browse, ReminderRow(ReminderButton("Ouvir", Listen), ReminderButton("Parar", StopPreview),
+                ReminderButton("Salvar", Save))]);
         return panel;
     }
 
@@ -245,6 +295,9 @@ internal sealed partial class MainForm
         }
     }
 
+    private string? CustomSound => _settings.ReminderSound == 10 && ReminderAudio.Available(_settings.ReminderSoundFile)
+        ? _settings.ReminderSoundFile : null;
+
     private void CheckReminders()
     {
         var now = DateTimeOffset.Now;
@@ -253,7 +306,23 @@ internal sealed partial class MainForm
         var minutes = Math.Clamp(_settings.SnoozeMinutes, 1, 1440);
         foreach (var reminder in _settings.Reminders.Where(r => r.Pending && !_failedNotifications.Contains(r)))
         {
-            if (ToastNotifier.TryShowReminder(reminder, minutes, _settings.ReminderSound,
+            var path = CustomSound;
+            var audio = path == null ? null : new ReminderAudio();
+            void Stop() => DispatchReminder(() =>
+            {
+                if (_playing.TryGetValue(reminder, out var current) && current == audio)
+                {
+                    _playing.Remove(reminder);
+                    current.Dispose();
+                }
+            });
+            void Snooze(int delay) => DispatchReminder(() =>
+            {
+                if (!_settings.Reminders.Contains(reminder)) return;
+                reminder.SnoozeUtc = DateTime.UtcNow.AddMinutes(delay);
+                SaveReminders(_settings, this);
+            });
+            if (ToastNotifier.TryShowReminder(reminder, minutes, Math.Clamp(_settings.ReminderSound, 0, 9),
                 () => DispatchReminder(() => ReminderAlert(reminder, minutes, details: true).Show()),
                 () => DispatchReminder(() =>
                 {
@@ -261,8 +330,18 @@ internal sealed partial class MainForm
                     reminder.Pending = true;
                     _failedNotifications.Add(reminder);
                     SaveReminders(_settings, this);
-                })))
+                }), audio == null ? null : Snooze, audio == null ? null : Stop))
             {
+                if (audio != null)
+                {
+                    if (_playing.Remove(reminder, out var old)) old.Dispose();
+                    _playing.Add(reminder, audio);
+                    audio.Play(path!, reminder.Loop, () =>
+                    {
+                        Stop();
+                        SystemSounds.Exclamation.Play();
+                    }, Stop);
+                }
                 reminder.Pending = false;
                 changed = true;
             }
@@ -272,8 +351,10 @@ internal sealed partial class MainForm
         if (_activeAlert != null || _failedNotifications.FirstOrDefault() is not { } item) return;
         var alert = _activeAlert = ReminderAlert(item, minutes);
         var player = new SoundPlayer();
+        var local = new ReminderAudio();
         alert.FormClosed += (_, _) =>
         {
+            local.Dispose();
             player.Stop();
             player.Dispose();
             _failedNotifications.Remove(item);
@@ -282,7 +363,15 @@ internal sealed partial class MainForm
             SaveReminders(_settings, this);
             _activeAlert = null;
         };
-        alert.Shown += (_, _) => PlayAlarm(player, _settings.ReminderSound, item.Loop);
+        alert.Shown += (_, _) =>
+        {
+            if (CustomSound is { } path)
+                local.Play(path, item.Loop, () => DispatchReminder(() =>
+                {
+                    if (!alert.IsDisposed) PlayAlarm(player, 0, item.Loop);
+                }));
+            else PlayAlarm(player, Math.Clamp(_settings.ReminderSound, 0, 9), item.Loop);
+        };
         alert.Show();
     }
 
