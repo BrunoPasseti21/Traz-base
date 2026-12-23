@@ -6,6 +6,24 @@ namespace SupraKit.Tests;
 public sealed class BaseOperationRulesTests
 {
     [TestMethod]
+    public void ParseSolicitations_PreservesOrderAndLeadingZerosWithoutRepeatingTransfers()
+    {
+        CollectionAssert.AreEqual(new[] { "009", "2", "123" },
+            BaseOperationRules.ParseSolicitations(" 009 ; 2;009;;123; "));
+        CollectionAssert.AreEqual(new[] { "42" }, BaseOperationRules.ParseSolicitations("42"));
+    }
+
+    [TestMethod]
+    [DataRow(" ; ")]
+    [DataRow("123;abc;456")]
+    [DataRow("123,456")]
+    [DataRow("123;../45")]
+    public void ParseSolicitations_RejectsEntireInvalidBatch(string input)
+    {
+        Assert.IsEmpty(BaseOperationRules.ParseSolicitations(input));
+    }
+
+    [TestMethod]
     [DataRow("ARAÇATUBA", "ARACATUBA")]
     [DataRow("São", "Sao")]
     [DataRow("JOÃO", "JOAO")]

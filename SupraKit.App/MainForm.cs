@@ -50,7 +50,7 @@ internal sealed partial class MainForm : DpiScaledForm
         (StartScreen.AlterarBase, "Trocar base")
     ];
     private readonly ComboBox _defaultScreen = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(249, 251, 254), ForeColor = Color.FromArgb(29, 42, 61), Font = UiTypography.Body(9f), Width = 280, Height = 30 };
-    private readonly UnthemedTextBox _sl = new() { Width = 180, PlaceholderText = "Ex.: 123456" };
+    private readonly UnthemedTextBox _sl = new() { Width = 180, PlaceholderText = "Ex.: 123456;123457" };
     private readonly ThemedTextBox _log = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 25, 38), ForeColor = Color.FromArgb(220, 229, 242), BorderStyle = BorderStyle.None, Font = new Font("Consolas", 10f) };
     private readonly SmoothLabel _status = new() { Text = "", AutoSize = true, ForeColor = Color.FromArgb(91, 110, 132) };
     private readonly SmoothLabel _versionLabel = new() { Text = "", AutoSize = true, Visible = false, ForeColor = Color.FromArgb(0, 120, 255), Font = UiTypography.Body(14f), Anchor = AnchorStyles.Top | AnchorStyles.Right };
@@ -164,7 +164,6 @@ internal sealed partial class MainForm : DpiScaledForm
     private readonly NumericUpDown _vpnReconnectAttempts = new() { Minimum = 1, Maximum = 10, Value = 3, Width = 80, Height = 26, BackColor = Color.FromArgb(249, 251, 254), ForeColor = Color.FromArgb(29, 42, 61), TextAlign = HorizontalAlignment.Center, Anchor = AnchorStyles.Top | AnchorStyles.Left };
     private readonly ThemedCheckBox _vpnRunConnectScript = new() { Text = "Executar script ao conectar a VPN", AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Left };
     private readonly ThemedRichTextBox _vpnConnectScript = new() { Size = new Size(760, 130), Multiline = true, WordWrap = false, ScrollBars = RichTextBoxScrollBars.Both, BackColor = Color.FromArgb(18, 25, 38), ForeColor = Color.FromArgb(220, 229, 242), BorderStyle = BorderStyle.None, Font = new Font("Consolas", 10f) };
-    private bool _vpnConnectedByApp;
     private readonly SmoothLabel _vpnHint = new() { AutoSize = false, Size = new Size(620, 54), ForeColor = Color.FromArgb(97, 113, 134), Font = UiTypography.Body(9f), TextAlign = ContentAlignment.TopLeft };
     private readonly ThemedListView _baseFolders = new() { Dock = DockStyle.Fill, View = View.List, BorderStyle = BorderStyle.None, FullRowSelect = true, HideSelection = false, MultiSelect = false };
     private readonly ComboBox _baseSort = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Font = UiTypography.Body(9f), Width = 196, Height = 30 };
@@ -4266,7 +4265,7 @@ internal sealed partial class MainForm : DpiScaledForm
         };
         const string vpnHelpText =
             "Use a VPN somente quando a pasta de origem das solicitações estiver acessível apenas através dela (por exemplo, quando você está fora da rede).\n\n" +
-            "A conexão é feita antes de iniciar a transferência e desfeita ao final somente se ela não estava conectada antes.\n\n" +
+            "A conexão é feita antes de iniciar a transferência e desfeita após cada cópia somente se ela não estava conectada antes.\n\n" +
             "Se a conexão cair no meio da cópia, o aplicativo reconecta e refaz a cópia substituindo o que já tinha sido baixado.";
         var vpnHelp = new PictureBox
         {
@@ -4280,7 +4279,7 @@ internal sealed partial class MainForm : DpiScaledForm
         vpnHelp.MouseLeave += (_, _) => HideHintPopup();
 
         _vpnHint.Text =
-            "Com a VPN ligada, o aplicativo conecta a conexão escolhida antes de acessar a origem e desconecta ao final somente se ela não estava conectada antes.\n" +
+            "Com a VPN ligada, o aplicativo conecta a conexão escolhida antes de acessar a origem e desconecta após cada cópia somente se ela não estava conectada antes.\n" +
             "Se a conexão cair durante a cópia, a transferência reconecta e refaz a cópia, substituindo os arquivos já baixados.\n" +
             "O script (conteúdo de um .bat/.cmd) é executado após a VPN ser conectada pelo aplicativo — somente quando ela é conectada (não se ela já estava conectada). Se o script falhar, a transferência é abortada com o erro.";
         _saveVpnPassword.Text = "Salvar senha";
@@ -4370,7 +4369,7 @@ internal sealed partial class MainForm : DpiScaledForm
     private Control BuildActionPanel()
     {
         var card = Card();
-        var label = new SmoothLabel { Text = "Número da solicitação (SL)", ForeColor = Muted, AutoSize = true, Font = UiTypography.Body(9f), Location = new Point(18, 17) };
+        var label = new SmoothLabel { Text = "SLs separadas por ;", ForeColor = Muted, AutoSize = true, Font = UiTypography.Body(9f), Location = new Point(18, 17) };
         card.Controls.Add(label);
         _sl.Location = new Point(18, 42);
         _sl.Font = UiTypography.BodySemibold(11);
@@ -5049,67 +5048,93 @@ internal sealed partial class MainForm : DpiScaledForm
     private async Task StartFlowCoreAsync()
     {
         if (_running) return;
-        try
-        {
         ReadFields();
-        var sl = _sl.Text.Trim();
-        if (sl.Length == 0 || sl.Any(c => !char.IsAsciiDigit(c))) { FlowNotify("Número inválido", "Digite o número da solicitação usando apenas números.\n\nExemplo: 123456", error: true); return; }
+        var requests = BaseOperationRules.ParseSolicitations(_sl.Text);
+        if (requests.Length == 0) { FlowNotify("Número inválido", "Informe uma ou mais SLs separadas por ponto e vírgula. Exemplo: 123456;123457", error: true); return; }
         if (string.IsNullOrWhiteSpace(_settings.BasesRoot) || string.IsNullOrWhiteSpace(_settings.SupportRoot)) { FlowNotify("Configuração necessária", "Antes de começar, defina estas pastas na tela Configuração:\n• Pasta local das bases\n• Pasta de bases de apoio", error: true); return; }
         if (!Directory.Exists(_settings.BasesRoot) || !Directory.Exists(_settings.SupportRoot)) { FlowNotify("Pastas indisponíveis", $"As pastas configuradas precisam existir e estar acessíveis:\n• Pasta local das bases: {_settings.BasesRoot}\n• Pasta de bases de apoio: {_settings.SupportRoot}\n\nConfira os caminhos na tela Configuração.", error: true); return; }
         if (string.IsNullOrWhiteSpace(_password.Text)) { FlowNotify("Senha necessária", "Para conectar ao Firebird, informe a senha na tela Configuração.", error: true); return; }
         try { PersistSettings(); }
         catch (Exception ex) { FlowNotify("Configuração não salva", $"Não foi possível salvar as configurações.\n\nDetalhe: {ex.Message}", error: true); return; }
 
-        // VPN: conectar antes de acessar a pasta de rede da origem.
-        _vpnConnectedByApp = false;
-        if (_settings.UseVpn)
-        {
-            var outcome = await ConnectVpnForTransferAsync(CancellationToken.None);
-            if (outcome == VpnConnectOutcome.Failed) return;
-            _vpnConnectedByApp = outcome == VpnConnectOutcome.ConnectedByApp;
-        }
-        if (!await DirectoryExistsWithVpnRetryAsync(_settings.SolicitationRoot, "Origem indisponível")) { FlowNotify("Origem indisponível", "Não foi possível acessar a pasta de origem das solicitações.\n\nVerifique se o compartilhamento de rede está disponível e tente novamente.", error: true); return; }
-
-        var source = Path.GetFullPath(Path.Combine(_settings.SolicitationRoot, sl));
-        string destination;
-        try { destination = BaseOperationRules.ResolveLocalBaseDirectory(_settings.BasesRoot, sl); }
-        catch (Exception ex) { FlowNotify("Não foi possível definir a pasta de destino", ex.Message, error: true); return; }
-        try
-        {
-            var baseRoot = Path.GetFullPath(_settings.BasesRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            if (!Directory.Exists(destination))
-            {
-                var slSuffix = "_" + sl;
-                var candidate = Directory.GetDirectories(baseRoot)
-                    .FirstOrDefault(dir => string.Equals(Path.GetFileName(dir), sl, StringComparison.OrdinalIgnoreCase)
-                        || Path.GetFileName(dir).EndsWith(slSuffix, StringComparison.OrdinalIgnoreCase));
-                if (candidate is not null) destination = candidate;
-            }
-        }
-        catch { /* best-effort; a verificação pontual acima é suficiente */ }
-        if (!await DirectoryExistsWithVpnRetryAsync(source, "SL não encontrada")) { FlowNotify("SL não encontrada", $"Não encontrei a pasta da solicitação na origem:\n{source}\n\nConfira o número digitado e se o compartilhamento está acessível.", error: true); return; }
-        var destinationConflictChoice = ExistingDestinationAction.Cancel;
-        if (Directory.Exists(destination))
-        {
-            var conflictResult = AppMessageBox.ShowFolderConflict(this,
-                $"A pasta desta solicitação já existe:\n{destination}\n\n• Criar backup guarda uma cópia da pasta atual e continua.\n• Substituir apaga a pasta atual, sem guardar cópia.\n\nDeseja continuar?");
-            destinationConflictChoice = BaseOperationRules.GetDestinationAction(conflictResult);
-            if (destinationConflictChoice == ExistingDestinationAction.Cancel) return;
-        }
-
         _running = true;
         _versionLabel.Text = "";
         _versionLabel.Visible = false;
         _runCancellation = new CancellationTokenSource();
-        if (_backgroundTrayRun || !Visible || WindowState == FormWindowState.Minimized)
-        {
-            ShowBackgroundNotification("Transferência iniciada", $"Preparando a SL {sl}…");
-        }
         SetBusy(true);
         try
         {
+            foreach (var sl in requests)
+            {
+                _runCancellation.Token.ThrowIfCancellationRequested();
+                Log($"Preparando SL {sl}…");
+                var destination = await CopySolicitationAsync(sl, _runCancellation.Token);
+                if (destination is null)
+                {
+                    _status.Text = $"Operação interrompida na SL {sl}";
+                    return;
+                }
+                _runCancellation.Token.ThrowIfCancellationRequested();
+                await PrepareLocalBaseAsync(sl, destination, _runCancellation.Token);
+            }
+            _status.Text = "Tudo pronto!";
+            FlowNotify("Pronto!", requests.Length == 1
+                ? $"A base da SL {requests[0]} foi preparada e selecionada.\n\nÉ só abrir o sistema e trabalhar normalmente."
+                : $"{requests.Length} bases preparadas. A SL {requests[^1]} está selecionada.");
+        }
+        catch (OperationCanceledException) { Log("Cancelado a seu pedido. O que já tinha sido copiado permanece na pasta de destino."); _status.Text = "Cancelado"; }
+        catch (Exception ex) { Log("Algo não saiu como esperado: " + ex.Message); _status.Text = "Não foi possível concluir"; FlowNotify("Não foi possível preparar a base", $"Algo não saiu como esperado:\n\n{ex.Message}\n\nVeja o log na tela Buscar base para saber em que etapa aconteceu.", error: true); }
+        finally { _runCancellation?.Dispose(); _runCancellation = null; _running = false; _trayShortStatus = null; SetBusy(false); RefreshTrayTooltip(); }
+    }
+
+    private async Task<string?> CopySolicitationAsync(string sl, CancellationToken token)
+    {
+        var connectedByApp = false;
+        try
+        {
+            // VPN: conectar antes de acessar a pasta de rede da origem.
+            if (_settings.UseVpn)
+            {
+                var outcome = await ConnectVpnForTransferAsync(CancellationToken.None);
+                if (outcome == VpnConnectOutcome.Failed) return null;
+                connectedByApp = outcome == VpnConnectOutcome.ConnectedByApp;
+            }
+            token.ThrowIfCancellationRequested();
+            if (!await DirectoryExistsWithVpnRetryAsync(_settings.SolicitationRoot, "Origem indisponível", token)) { FlowNotify("Origem indisponível", "Não foi possível acessar a pasta de origem das solicitações.\n\nVerifique se o compartilhamento de rede está disponível e tente novamente.", error: true); return null; }
+
+            var source = Path.GetFullPath(Path.Combine(_settings.SolicitationRoot, sl));
+            string destination;
+            try { destination = BaseOperationRules.ResolveLocalBaseDirectory(_settings.BasesRoot, sl); }
+            catch (Exception ex) { FlowNotify("Não foi possível definir a pasta de destino", ex.Message, error: true); return null; }
+            try
+            {
+                var baseRoot = Path.GetFullPath(_settings.BasesRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (!Directory.Exists(destination))
+                {
+                    var slSuffix = "_" + sl;
+                    var candidate = Directory.GetDirectories(baseRoot)
+                        .FirstOrDefault(dir => string.Equals(Path.GetFileName(dir), sl, StringComparison.OrdinalIgnoreCase)
+                            || Path.GetFileName(dir).EndsWith(slSuffix, StringComparison.OrdinalIgnoreCase));
+                    if (candidate is not null) destination = candidate;
+                }
+            }
+            catch { /* best-effort; a verificação pontual acima é suficiente */ }
+            if (!await DirectoryExistsWithVpnRetryAsync(source, "SL não encontrada", token)) { FlowNotify("SL não encontrada", $"Não encontrei a pasta da solicitação na origem:\n{source}\n\nConfira o número digitado e se o compartilhamento está acessível.", error: true); return null; }
+            var destinationConflictChoice = ExistingDestinationAction.Cancel;
+            if (Directory.Exists(destination))
+            {
+                var conflictResult = AppMessageBox.ShowFolderConflict(this,
+                    $"A pasta desta solicitação já existe:\n{destination}\n\n• Criar backup guarda uma cópia da pasta atual e continua.\n• Substituir apaga a pasta atual, sem guardar cópia.\n\nDeseja continuar?");
+                destinationConflictChoice = BaseOperationRules.GetDestinationAction(conflictResult);
+                if (destinationConflictChoice == ExistingDestinationAction.Cancel) return null;
+            }
+
+            if (_backgroundTrayRun || !Visible || WindowState == FormWindowState.Minimized)
+            {
+                ShowBackgroundNotification("Transferência iniciada", $"Preparando a SL {sl}…");
+            }
+            token.ThrowIfCancellationRequested();
             SetStatus("Preparando tudo para começar…");
-            Log($"Iniciando a preparação da SL {sl}…");
             if (Directory.Exists(destination))
             {
                 if (destinationConflictChoice == ExistingDestinationAction.CreateBackup)
@@ -5127,91 +5152,14 @@ internal sealed partial class MainForm : DpiScaledForm
             Directory.CreateDirectory(destination);
             SetStatus("Copiando os arquivos da solicitação…");
             Log("Copiando os arquivos — isso pode levar alguns minutos.");
-            await CopyWithVpnRetryAsync(source, destination, _runCancellation.Token);
+            await CopyWithVpnRetryAsync(source, destination, token);
             Log("Cópia concluída.");
-            SetStatus("Preparando a base…");
-
-            await ExtractArchivesAsync(destination, _runCancellation.Token);
-            var databaseFolders = MultiBaseOperationRules.FindDatabaseFolders(destination);
-            var forced = !MultiBaseOperationRules.IsMultiBase(destination) && _settings.ForceMultiBase;
-            var multiBase = forced || databaseFolders.Count > 0;
-            string arqSistDatabase;
-            if (multiBase)
-            {
-                if (forced) Log("Opção 'Sempre criar estrutura multi-base' ativa: aplicando o tratamento multi-base.");
-                else Log("Pastas ARQ## encontradas: " + string.Join(", ", databaseFolders.Select(folder => Path.GetFileName(folder.DirectoryPath))) + ". Aplicando o tratamento multi-base.");
-                Log("A ARQSIST usada será a da pasta ARQ01.");
-                arqSistDatabase = await PrepareMultiBaseDatabasesAsync(destination, _runCancellation.Token);
-            }
-            else
-            {
-                MoveDatabasesToRoot(destination, _runCancellation.Token);
-                await EnsureRequiredDatabasesAsync(destination, _runCancellation.Token);
-                arqSistDatabase = Path.Combine(destination, "ARQSIST.FDB");
-            }
-            var arqEmpDatabase = multiBase
-                ? Path.Combine(MultiBaseOperationRules.GetCompanyDirectory(destination), MultiBaseOperationRules.CompanyDatabaseEmp)
-                : Path.Combine(destination, "ARQEMP.FDB");
-            await RunSqlScriptsAsync(arqEmpDatabase, arqSistDatabase, destination, multiBase, _runCancellation.Token);
-
-            if (_settings.RenameSlFolderToClientName)
-            {
-                var newDestination = await TryGetClientNameAsync(arqSistDatabase, _runCancellation.Token);
-                if (newDestination is not null)
-                {
-                    var firstName = GetFirstWord(newDestination);
-                    var sanitized = BaseOperationRules.SanitizeFolderName(firstName);
-                    if (string.IsNullOrWhiteSpace(sanitized))
-                    {
-                        Log("O primeiro nome retornado contém caracteres inválidos para pasta; a renomeação foi ignorada.");
-                    }
-                    else
-                    {
-                        var target = Path.Combine(Path.GetDirectoryName(destination)!, $"{sanitized}_{sl}");
-                        if (string.Equals(target, Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
-                        {
-                            Log($"A pasta já está nomeada como '{sanitized}_{sl}'; nada a renomear.");
-                        }
-                        else if (Directory.Exists(target))
-                        {
-                            Log($"Já existe uma pasta com o nome '{sanitized}_{sl}'; renomeação ignorada. O número da SL foi preservado.");
-                        }
-                        else
-                        {
-                            Directory.Move(destination, target);
-                            Log($"Pasta da solicitação renomeada para: {Path.GetFileName(target)}");
-                            destination = target;
-                        }
-                    }
-                }
-            }
-
-            if (multiBase)
-            {
-                arqSistDatabase = MultiBaseOperationRules.GetArqSistPath(destination);
-                arqEmpDatabase = Path.Combine(MultiBaseOperationRules.GetCompanyDirectory(destination), MultiBaseOperationRules.CompanyDatabaseEmp);
-            }
-            else
-            {
-                arqSistDatabase = Path.Combine(destination, "ARQSIST.FDB");
-                arqEmpDatabase = Path.Combine(destination, "ARQEMP.FDB");
-            }
-
-            if (multiBase) await UpdateRegistryForMultiBaseAsync(destination); else await UpdateRegistryAsync(destination);
-            await ShowVersionAsync(arqSistDatabase, _runCancellation.Token);
-            Log("Base preparada com sucesso. Ela já está selecionada para uso.");
-            _status.Text = "Tudo pronto!";
-            FlowNotify("Pronto!", $"A base da SL {sl} foi preparada e selecionada.\n\nÉ só abrir o sistema e trabalhar normalmente.");
-        }
-        catch (OperationCanceledException) { Log("Cancelado a seu pedido. O que já tinha sido copiado permanece na pasta de destino."); _status.Text = "Cancelado"; }
-        catch (Exception ex) { Log("Algo não saiu como esperado: " + ex.Message); _status.Text = "Não foi possível concluir"; FlowNotify("Não foi possível preparar a base", $"Algo não saiu como esperado:\n\n{ex.Message}\n\nVeja o log na tela Buscar base para saber em que etapa aconteceu.", error: true); }
-        finally { _runCancellation?.Dispose(); _runCancellation = null; _running = false; _trayShortStatus = null; SetBusy(false); RefreshTrayTooltip(); }
+            return destination;
         }
         finally
         {
-            if (_vpnConnectedByApp)
+            if (connectedByApp)
             {
-                _vpnConnectedByApp = false;
                 var vpnName = _settings.VpnConnectionName.Trim();
                 try
                 {
@@ -5226,6 +5174,81 @@ internal sealed partial class MainForm : DpiScaledForm
         }
     }
 
+
+    private async Task PrepareLocalBaseAsync(string sl, string destination, CancellationToken token)
+    {
+        SetStatus("Preparando a base…");
+
+        await ExtractArchivesAsync(destination, token);
+        var databaseFolders = MultiBaseOperationRules.FindDatabaseFolders(destination);
+        var forced = !MultiBaseOperationRules.IsMultiBase(destination) && _settings.ForceMultiBase;
+        var multiBase = forced || databaseFolders.Count > 0;
+        string arqSistDatabase;
+        if (multiBase)
+        {
+            if (forced) Log("Opção 'Sempre criar estrutura multi-base' ativa: aplicando o tratamento multi-base.");
+            else Log("Pastas ARQ## encontradas: " + string.Join(", ", databaseFolders.Select(folder => Path.GetFileName(folder.DirectoryPath))) + ". Aplicando o tratamento multi-base.");
+            Log("A ARQSIST usada será a da pasta ARQ01.");
+            arqSistDatabase = await PrepareMultiBaseDatabasesAsync(destination, token);
+        }
+        else
+        {
+            MoveDatabasesToRoot(destination, token);
+            await EnsureRequiredDatabasesAsync(destination, token);
+            arqSistDatabase = Path.Combine(destination, "ARQSIST.FDB");
+        }
+        var arqEmpDatabase = multiBase
+            ? Path.Combine(MultiBaseOperationRules.GetCompanyDirectory(destination), MultiBaseOperationRules.CompanyDatabaseEmp)
+            : Path.Combine(destination, "ARQEMP.FDB");
+        await RunSqlScriptsAsync(arqEmpDatabase, arqSistDatabase, destination, multiBase, token);
+
+        if (_settings.RenameSlFolderToClientName)
+        {
+            var newDestination = await TryGetClientNameAsync(arqSistDatabase, token);
+            if (newDestination is not null)
+            {
+                var firstName = GetFirstWord(newDestination);
+                var sanitized = BaseOperationRules.SanitizeFolderName(firstName);
+                if (string.IsNullOrWhiteSpace(sanitized))
+                {
+                    Log("O primeiro nome retornado contém caracteres inválidos para pasta; a renomeação foi ignorada.");
+                }
+                else
+                {
+                    var target = Path.Combine(Path.GetDirectoryName(destination)!, $"{sanitized}_{sl}");
+                    if (string.Equals(target, Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
+                    {
+                        Log($"A pasta já está nomeada como '{sanitized}_{sl}'; nada a renomear.");
+                    }
+                    else if (Directory.Exists(target))
+                    {
+                        Log($"Já existe uma pasta com o nome '{sanitized}_{sl}'; renomeação ignorada. O número da SL foi preservado.");
+                    }
+                    else
+                    {
+                        Directory.Move(destination, target);
+                        Log($"Pasta da solicitação renomeada para: {Path.GetFileName(target)}");
+                        destination = target;
+                    }
+                }
+            }
+        }
+
+        if (multiBase)
+        {
+            arqSistDatabase = MultiBaseOperationRules.GetArqSistPath(destination);
+            arqEmpDatabase = Path.Combine(MultiBaseOperationRules.GetCompanyDirectory(destination), MultiBaseOperationRules.CompanyDatabaseEmp);
+        }
+        else
+        {
+            arqSistDatabase = Path.Combine(destination, "ARQSIST.FDB");
+            arqEmpDatabase = Path.Combine(destination, "ARQEMP.FDB");
+        }
+
+        if (multiBase) await UpdateRegistryForMultiBaseAsync(destination); else await UpdateRegistryAsync(destination);
+        await ShowVersionAsync(arqSistDatabase, token);
+        Log("Base preparada com sucesso. Ela já está selecionada para uso.");
+    }
     private async Task ExtractArchivesAsync(string root, CancellationToken token)
     {
         var rars = Directory.GetFiles(root, "*.rar", SearchOption.AllDirectories);
@@ -5462,7 +5485,7 @@ internal sealed partial class MainForm : DpiScaledForm
     /// reconexão automática da VPN quando ela cai. Evita falso positivo de "pasta não encontrada"
     /// por causa de uma instabilidade momentânea.
     /// </summary>
-    private async Task<bool> DirectoryExistsWithVpnRetryAsync(string path, string context)
+    private async Task<bool> DirectoryExistsWithVpnRetryAsync(string path, string context, CancellationToken token)
     {
         var maxChecks = Math.Clamp(_settings.VpnReconnectAttempts, 1, 10) + 1;
         var vpnName = _settings.VpnConnectionName.Trim();
@@ -5487,7 +5510,7 @@ internal sealed partial class MainForm : DpiScaledForm
             }
 
             Log($"{context}: a VPN pode ter caído. Reconectando à VPN — verificação {check} de {maxChecks}.");
-            if (!await ConnectVpnForReconnectAsync(vpnName, CancellationToken.None)) return false;
+            if (!await ConnectVpnForReconnectAsync(vpnName, token)) return false;
         }
     }
 
@@ -5942,7 +5965,7 @@ internal sealed partial class MainForm : DpiScaledForm
         var menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = false, Renderer = new TrayMenuRenderer() };
 
         // Linhas de entrada (texto estático + edit). Os ícones ficam à esquerda de cada linha.
-        var transferRow = CreateTrayInputRow("Buscar base", "Transferir.svg", "Nº da SL");
+        var transferRow = CreateTrayInputRow("Buscar base", "Transferir.svg", "SLs: 123;456");
         _traySlBox = transferRow.Box;
         transferRow.Box.KeyDown += async (_, e) =>
         {
@@ -6052,10 +6075,10 @@ internal sealed partial class MainForm : DpiScaledForm
             return;
         }
         var sl = _traySlBox?.Text.Trim() ?? "";
-        if (sl.Length == 0 || sl.Any(c => !char.IsAsciiDigit(c)))
+        if (BaseOperationRules.ParseSolicitations(sl).Length == 0)
         {
             SetSearchBaseError(true);
-            ShowBackgroundNotification("Buscar base", "Digite um número de SL válido (apenas dígitos) para iniciar.");
+            ShowBackgroundNotification("Buscar base", "Informe SLs separadas por ponto e vírgula. Ex.: 123456;123457");
             return;
         }
         _sl.Text = sl;

@@ -449,7 +449,7 @@ internal sealed partial class MainForm
 
             new TutorialStep(
                 "Buscar base",
-                "Na tela Buscar base, digite o número da solicitação (SL) e clique em “Trazer e preparar base”. O aplicativo copia os arquivos, extrai os compactados, ajusta os bancos e aponta o Registro.\n\n" +
+                "Na tela Buscar base, digite uma ou mais SLs separadas por ponto e vírgula (123456;123457) e clique em “Trazer e preparar base”. O aplicativo copia os arquivos, extrai os compactados, ajusta os bancos e aponta o Registro.\n\n" +
                 "O andamento aparece no log e, ao concluir, a versão do SIC é exibida no canto da tela.",
                 beforeShow: () => _owner.ShowView(settings: false),
                 target: () => _owner._sl,

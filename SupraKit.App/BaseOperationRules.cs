@@ -9,6 +9,13 @@ internal enum ExistingDestinationAction
 
 internal static class BaseOperationRules
 {
+    internal static string[] ParseSolicitations(string input)
+    {
+        var numbers = input.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (numbers.Any(number => !number.All(char.IsAsciiDigit))) return [];
+        return numbers.Distinct(StringComparer.Ordinal).ToArray();
+    }
+
     internal static string SanitizeFolderName(string name)
     {
         var builder = new System.Text.StringBuilder(name.Length);
