@@ -1967,8 +1967,8 @@ internal sealed partial class MainForm : DpiScaledForm
     private readonly UnthemedTextBox _changeFilter = CreateFolderFilter();
     private readonly UnthemedTextBox _resetFilter = CreateFolderFilter();
 
-    private static UnthemedTextBox CreateFolderFilter() =>
-        new() { Dock = DockStyle.Right, Width = 180, PlaceholderText = "Filtrar por nome ou SL" };
+    internal static UnthemedTextBox CreateFolderFilter() =>
+        new() { Dock = DockStyle.Right, Width = 180, PlaceholderText = "Nome ou SL" };
 
     internal static IEnumerable<string> FilterFolders(IEnumerable<string> paths, string text)
     {

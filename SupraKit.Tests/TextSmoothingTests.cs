@@ -9,6 +9,34 @@ namespace SupraKit.Tests;
 public sealed class TextSmoothingTests
 {
     [STATestMethod]
+    public void FolderFilters_KeepClearTypeAndFitBesidePathAndSort()
+    {
+        foreach (var withSort in new[] { true, false })
+        foreach (var scale in new[] { 1f, 1.25f, 1.5f })
+        {
+            using var row = new Panel { Size = new Size(620, withSort ? 36 : 28) };
+            using var body = UiTypography.Body();
+            using var font = new Font(body.FontFamily, body.Size * scale, body.Style);
+            row.Font = font;
+            NativeTextSmoothing.AttachTree(row);
+            var path = new SmoothLabel { Dock = DockStyle.Fill, AutoEllipsis = true };
+            var filter = MainForm.CreateFolderFilter();
+            row.Controls.AddRange([path, filter]);
+            if (withSort) row.Controls.Add(new ComboBox { Dock = DockStyle.Right, Width = 196 });
+            row.CreateControl();
+            var layoutScale = scale * row.DeviceDpi / 96f;
+            row.Scale(new SizeF(layoutScale, layoutScale));
+            row.PerformLayout();
+            AssertSmooth(filter);
+            Assert.IsTrue(row.ClientRectangle.Contains(filter.Bounds), $"{row.DeviceDpi} DPI x {scale}: {row.ClientRectangle}, {filter.Bounds}");
+            Assert.IsTrue(path.Width > 0);
+            foreach (Control other in row.Controls)
+                if (other != filter) Assert.IsFalse(filter.Bounds.IntersectsWith(other.Bounds));
+            Assert.IsTrue(TextRenderer.MeasureText(filter.PlaceholderText, filter.Font).Width <= filter.ClientSize.Width);
+        }
+    }
+
+    [STATestMethod]
     public void TicketCard_KeepsHintClearOfTitleAndInputAtLargerFontSizes()
     {
         foreach (var factor in new[] { 1f, 1.25f, 1.5f })
