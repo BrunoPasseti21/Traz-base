@@ -9,6 +9,38 @@ namespace SupraKit.Tests;
 public sealed class ReminderTests
 {
     [TestMethod]
+    [DataRow(17, 37, 0)]
+    [DataRow(17, 38, 1)]
+    [DataRow(19, 0, 1)]
+    public void NoDaysTriggersOnlyAtNextOccurrence(int hour, int minute, int offset)
+    {
+        var now = new DateTimeOffset(2026, 12, 31, hour, minute, 15, TimeSpan.FromHours(-3));
+        var due = now.AddDays(offset).AddHours(17 - hour).AddMinutes(38 - minute).AddSeconds(-15);
+        var item = new Reminder();
+        item.ConfigureSchedule(new TimeOnly(17, 38), [], null, now.DateTime);
+        Assert.IsFalse(item.Check(due.AddSeconds(-1)));
+        Assert.IsTrue(item.Check(due));
+        item.Pending = false;
+        var copy = JsonSerializer.Deserialize<Reminder>(JsonSerializer.Serialize(item))!;
+        Assert.IsFalse(copy.Check(due.AddSeconds(1)));
+        Assert.IsFalse(copy.Check(due.AddDays(1)));
+        var edited = new Reminder();
+        edited.ConfigureSchedule(item.Time, [], copy, due.DateTime);
+        Assert.IsFalse(edited.Check(due.AddDays(7)));
+    }
+
+    [TestMethod]
+    public void RemovingWeekdaysSchedulesOnceAfterPreviousWeeklyAlert()
+    {
+        var now = DateTimeOffset.Now;
+        var old = new Reminder { Days = [now.DayOfWeek], LastTrigger = DateOnly.FromDateTime(now.Date), Time = new(9, 0) };
+        var item = new Reminder();
+        item.ConfigureSchedule(old.Time, [], old, now.DateTime);
+        Assert.IsTrue(item.Check(now.AddDays(1)));
+        Assert.IsFalse(item.Check(now.AddDays(2)));
+    }
+
+    [TestMethod]
     public void WeeklyScheduleFiresOnceAndSnoozeSurvivesRestart()
     {
         var now = new DateTimeOffset(2026, 12, 21, 23, 59, 0, TimeSpan.FromHours(-3));
@@ -81,7 +113,14 @@ public sealed class ReminderTests
                 NativeTextSmoothing.AttachTree(host);
                 host.Controls.Add(view);
                 host.CreateControl();
-                if (view.Controls.OfType<MaskedTextBox>().Any()) view.Controls.OfType<ComboBox>().Single().SelectedIndex = 1;
+                if (view.Controls.OfType<MaskedTextBox>().Any())
+                {
+                    var days = view.Controls.OfType<FlowLayoutPanel>().SelectMany(row => row.Controls.OfType<ThemedCheckBox>()).ToArray();
+                    Assert.HasCount(7, days);
+                    Assert.IsFalse(days.Any(day => day.Checked));
+                    view.Controls.OfType<ComboBox>().Single().SelectedIndex = 1;
+                    Assert.IsTrue(days[(int)DayOfWeek.Monday].Checked);
+                }
                 host.Scale(new SizeF(scale, scale));
                 foreach (Control field in view.Controls)
                 {

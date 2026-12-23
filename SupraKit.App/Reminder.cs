@@ -7,15 +7,36 @@ internal sealed class Reminder
     public TimeOnly Time { get; set; }
     public DayOfWeek[] Days { get; set; } = [];
     public bool Loop { get; set; }
+    public DateTime? OnceAt { get; set; }
     public DateOnly? LastTrigger { get; set; }
     public DateTime? SnoozeUtc { get; set; }
     public bool Pending { get; set; }
 
+    public void ConfigureSchedule(TimeOnly time, DayOfWeek[] days, Reminder? previous, DateTime now)
+    {
+        Time = time;
+        Days = days;
+        if (previous != null && previous.Time == time && previous.Days.SequenceEqual(days))
+        {
+            LastTrigger = previous.LastTrigger;
+            OnceAt = previous.OnceAt;
+            SnoozeUtc = previous.SnoozeUtc;
+            return;
+        }
+        if (days.Length == 0)
+        {
+            var target = now.Date.Add(time.ToTimeSpan());
+            OnceAt = target > now ? target : target.AddDays(1);
+        }
+    }
+
     public bool Check(DateTimeOffset now)
     {
         var today = DateOnly.FromDateTime(now.Date);
-        var scheduled = LastTrigger != today && Days.Contains(now.DayOfWeek)
-            && Time.Hour == now.Hour && Time.Minute == now.Minute;
+        var scheduled = Days.Length == 0
+            ? LastTrigger == null && OnceAt <= now.DateTime
+            : LastTrigger != today && Days.Contains(now.DayOfWeek)
+                && Time.Hour == now.Hour && Time.Minute == now.Minute;
         if (!scheduled && !(SnoozeUtc <= now.UtcDateTime)) return false;
         if (scheduled) LastTrigger = today;
         SnoozeUtc = null;

@@ -99,7 +99,7 @@ internal sealed partial class MainForm
             note.Text = item?.Note ?? "";
             time.Text = (item?.Time ?? new TimeOnly(9, 0)).ToString("HH:mm", CultureInfo.InvariantCulture);
             for (int i = 0; i < days.Length; i++)
-                days[i].Checked = item?.Days.Contains((DayOfWeek)i) ?? true;
+                days[i].Checked = item?.Days.Contains((DayOfWeek)i) ?? false;
             loop.Checked = item?.Loop ?? false;
             remove.Visible = item != null;
         }
@@ -128,9 +128,9 @@ internal sealed partial class MainForm
         void Save()
         {
             var repeat = Enum.GetValues<DayOfWeek>().Where(day => days[(int)day].Checked).ToArray();
-            if (string.IsNullOrWhiteSpace(name.Text) || repeat.Length == 0)
+            if (string.IsNullOrWhiteSpace(name.Text))
             {
-                MessageBox.Show(panel, "Informe um nome e selecione pelo menos um dia.", "Lembrete");
+                MessageBox.Show(panel, "Informe um nome para o lembrete.", "Lembrete");
                 return;
             }
             var old = list.SelectedItem as Reminder;
@@ -144,10 +144,9 @@ internal sealed partial class MainForm
             }
             var item = new Reminder
             {
-                Name = name.Text.Trim(), Note = note.Text, Days = repeat, Loop = loop.Checked, Time = scheduled,
-                LastTrigger = old?.Time == scheduled ? old.LastTrigger : null,
-                SnoozeUtc = old?.Time == scheduled ? old.SnoozeUtc : null
+                Name = name.Text.Trim(), Note = note.Text, Loop = loop.Checked
             };
+            item.ConfigureSchedule(scheduled, repeat, old, DateTime.Now);
             if (old != null) settings.Reminders.Remove(old);
             settings.Reminders.Add(item);
             if (!SaveReminders(settings, panel))
@@ -161,7 +160,7 @@ internal sealed partial class MainForm
         Reload(null);
         panel.Controls.AddRange([Caption("Lembretes salvos"), list, Caption("Nome"), name,
             Caption("Observação"), note,
-            Caption("Horário"), time, Caption("Repetir nos dias"), ReminderRow(days), loop,
+            Caption("Horário"), time, Caption("Repetir nos dias (sem seleção, toca uma vez)"), ReminderRow(days), loop,
             ReminderRow(ReminderButton("Salvar", Save), ReminderButton("Novo", () => { list.SelectedIndex = 0; LoadSelection(); }), remove)]);
         return panel;
     }
