@@ -11,13 +11,11 @@ internal sealed class Reminder
     public DateOnly? LastTrigger { get; set; }
     public DateTime? SnoozeUtc { get; set; }
     public bool Pending { get; set; }
-    public bool ShowWindow { get; set; }
     public int? SnoozeMinutes { get; set; }
 
     public void Snooze(DateTimeOffset now, int minutes)
     {
         Pending = false;
-        ShowWindow = false;
         SnoozeMinutes = Math.Clamp(minutes, 1, 1440);
         SnoozeUtc = now.UtcDateTime.AddMinutes(SnoozeMinutes.Value);
     }
@@ -50,7 +48,6 @@ internal sealed class Reminder
                 && Time.Hour == now.Hour && Time.Minute == now.Minute;
         bool snoozed = SnoozeUtc <= now.UtcDateTime;
         if (!scheduled && !snoozed) return false;
-        ShowWindow = snoozed;
         if (!snoozed) SnoozeMinutes = null;
         if (scheduled) LastTrigger = today;
         SnoozeUtc = null;

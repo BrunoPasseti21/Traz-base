@@ -8,7 +8,6 @@ internal sealed partial class MainForm
 {
     private Control _reminderView = null!;
     private Form? _activeAlert;
-    private readonly Dictionary<Reminder, ReminderAudio> _playing = new();
     private readonly System.Windows.Forms.Timer _reminderClock = new() { Interval = 1000 };
 
     private Control BuildReminderView()
@@ -26,8 +25,6 @@ internal sealed partial class MainForm
         {
             _reminderClock.Dispose();
             _activeAlert?.Dispose();
-            foreach (var audio in _playing.Values) audio.Dispose();
-            _playing.Clear();
         };
         return page;
     }
@@ -236,7 +233,7 @@ internal sealed partial class MainForm
     private TabPage BuildReminderSettings()
     {
         var tab = new TabPage("Lembretes") { BackColor = Surface };
-        tab.Controls.Add(ReminderPreferences(_settings, () => _activeAlert != null || _playing.Count > 0));
+        tab.Controls.Add(ReminderPreferences(_settings, () => _activeAlert != null));
         return tab;
     }
 
@@ -346,64 +343,21 @@ internal sealed partial class MainForm
         var now = DateTimeOffset.Now;
         bool changed = false;
         foreach (var reminder in _settings.Reminders) changed |= reminder.Check(now);
-        var minutes = Math.Clamp(_settings.SnoozeMinutes, 1, 1440);
-        foreach (var reminder in _settings.Reminders.Where(r => r.Pending && !r.ShowWindow))
-        {
-            var path = CustomSound;
-            var audio = path == null ? null : new ReminderAudio();
-            void Stop() => DispatchReminder(() =>
-            {
-                if (_playing.TryGetValue(reminder, out var current) && current == audio)
-                {
-                    _playing.Remove(reminder);
-                    current.Dispose();
-                }
-            });
-            void Snooze(int delay) => DispatchReminder(() =>
-            {
-                if (!_settings.Reminders.Contains(reminder)) return;
-                reminder.Snooze(DateTimeOffset.Now, delay);
-                SaveReminders(_settings, this);
-            });
-            if (ToastNotifier.TryShowReminder(reminder, minutes, Math.Clamp(_settings.ReminderSound, 0, 9),
-                () => DispatchReminder(() => ReminderAlert(reminder, minutes, details: true).Show()),
-                () => DispatchReminder(() =>
-                {
-                    if (!_settings.Reminders.Contains(reminder)) return;
-                    reminder.Pending = true;
-                    reminder.ShowWindow = true;
-                    SaveReminders(_settings, this);
-                }), Snooze, audio == null ? null : Stop))
-            {
-                if (audio != null)
-                {
-                    if (_playing.Remove(reminder, out var old)) old.Dispose();
-                    _playing.Add(reminder, audio);
-                    audio.Play(path!, reminder.Loop, () =>
-                    {
-                        Stop();
-                        SystemSounds.Exclamation.Play();
-                    }, Stop);
-                }
-                reminder.Pending = false;
-                changed = true;
-            }
-            else reminder.ShowWindow = true;
-        }
         if (changed) SaveReminders(_settings, this);
-        if (_activeAlert != null || _settings.Reminders.FirstOrDefault(r => r.Pending && r.ShowWindow) is not { } item) return;
-        var delay = item.SnoozeMinutes ?? minutes;
+        if (_activeAlert != null || _settings.Reminders.FirstOrDefault(r => r.Pending) is not { } item) return;
+        var delay = Math.Clamp(item.SnoozeMinutes ?? _settings.SnoozeMinutes, 1, 1440);
         var alert = _activeAlert = ReminderAlert(item, delay);
+        BindReminderNotification(alert, item, delay, ToastNotifier.TryShowReminder);
         var player = new SoundPlayer();
         var local = new ReminderAudio();
-        alert.FormClosed += (_, _) =>
+        alert.Disposed += (_, _) =>
         {
             local.Dispose();
             player.Stop();
             player.Dispose();
-            item.ShowWindow = false;
-            item.Pending = false;
-            if (alert.DialogResult == DialogResult.Retry) item.Snooze(DateTimeOffset.Now, delay);
+        };
+        alert.FormClosed += (_, _) =>
+        {
             SaveReminders(_settings, this);
             _activeAlert = null;
         };
@@ -417,6 +371,44 @@ internal sealed partial class MainForm
             else PlayAlarm(player, Math.Clamp(_settings.ReminderSound, 0, 9), item.Loop);
         };
         alert.Show();
+    }
+
+    internal static void BindReminderNotification(Form alert, Reminder item, int minutes,
+        Func<Reminder, int, Action, Action<int?>, Action?> notify)
+    {
+        Action? hide = null;
+        bool closed = false;
+        void Dispatch(Action action)
+        {
+            try
+            {
+                if (alert.IsHandleCreated) alert.BeginInvoke(() => { if (!closed && !alert.IsDisposed) action(); });
+            }
+            catch (InvalidOperationException) when (!alert.IsHandleCreated) { }
+        }
+        alert.Shown += (_, _) =>
+        {
+            hide = notify(item, minutes, () => Dispatch(() =>
+            {
+                if (alert.WindowState == FormWindowState.Minimized) alert.WindowState = FormWindowState.Normal;
+                alert.Activate();
+            }), delay => Dispatch(() =>
+            {
+                if (delay.HasValue)
+                {
+                    minutes = delay.Value;
+                    alert.DialogResult = DialogResult.Retry;
+                }
+                alert.Close();
+            }));
+        };
+        alert.FormClosed += (_, _) =>
+        {
+            closed = true;
+            item.Pending = false;
+            if (alert.DialogResult == DialogResult.Retry) item.Snooze(DateTimeOffset.Now, minutes);
+        };
+        alert.Disposed += (_, _) => hide?.Invoke();
     }
 
     private void DispatchReminder(Action callback)

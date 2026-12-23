@@ -79,15 +79,11 @@ internal static class ToastNotifier
         }
     }
 
-    internal static string ReminderXml(Reminder item, int minutes, int sound, bool custom = false)
+    internal static string ReminderXml(Reminder item, int minutes)
     {
         minutes = Math.Clamp(minutes, 1, 1440);
-        var alarm = Math.Clamp(sound, 0, 9) + 1;
-        var suffix = alarm == 1 ? "" : alarm.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var choices = string.Concat(new[] { minutes, 5, 10, 15, 30 }.Distinct().Order()
             .Select(value => $"<selection id=\"{value}\" content=\"{value} min\"/>"));
-        var audio = custom ? "<audio silent=\"true\"/>"
-            : $"<audio src=\"ms-winsoundevent:Notification.Looping.Alarm{suffix}\" loop=\"{(item.Loop ? "true" : "false")}\"/>";
         return $"""
             <toast scenario="{(item.Loop ? "alarm" : "reminder")}" duration="long">
               <visual>
@@ -99,49 +95,49 @@ internal static class ToastNotifier
               <actions>
                 <input id="minutes" type="selection" defaultInput="{minutes}">{choices}</input>
                 <action activationType="foreground" arguments="snooze" hint-inputId="minutes" content="Soneca"/>
-                <action activationType="{(custom ? "foreground" : "system")}" arguments="dismiss" content="Dispensar"/>
+                <action activationType="foreground" arguments="dismiss" content="Dispensar"/>
               </actions>
-              {audio}
+              <audio silent="true"/>
             </toast>
             """;
     }
 
-    internal static bool TryShowReminder(Reminder item, int minutes, int sound, Action open, Action failed,
-        Action<int> snooze, Action? stop = null)
+    internal static Action? TryShowReminder(Reminder item, int minutes, Action open, Action<int?> close)
     {
         try
         {
             var notifier = ToastNotificationManager.CreateToastNotifier(AppUserModelId);
-            if (notifier.Setting != NotificationSetting.Enabled) return false;
+            if (notifier.Setting != NotificationSetting.Enabled) return null;
             var xml = new XmlDocument();
-            xml.LoadXml(ReminderXml(item, minutes, sound, stop != null));
-            var toast = new ToastNotification(xml);
+            xml.LoadXml(ReminderXml(item, minutes));
+            var toast = new ToastNotification(xml) { Tag = Guid.NewGuid().ToString("N")[..16], Group = "Reminders" };
             toast.Activated += (_, args) =>
             {
-                stop?.Invoke();
-                if (stop != null && args is ToastActivatedEventArgs { Arguments: "dismiss" }) return;
-                if (args is ToastActivatedEventArgs { Arguments: "snooze" } activation)
+                if (args is ToastActivatedEventArgs { Arguments: "dismiss" }) close(null);
+                else if (args is ToastActivatedEventArgs { Arguments: "snooze" } activation)
                 {
                     var selected = activation.UserInput.TryGetValue("minutes", out var value)
                         && int.TryParse(value as string, out int delay) ? delay : minutes;
-                    snooze(Math.Clamp(selected, 1, 1440));
+                    close(Math.Clamp(selected, 1, 1440));
                 }
                 else open();
             };
-            if (stop != null) toast.Dismissed += (_, _) => stop();
-            toast.Failed += (_, args) =>
-            {
-                stop?.Invoke();
-                AppLogger.Error("Lembrete", args.ErrorCode.Message, args.ErrorCode);
-                failed();
-            };
+            toast.Failed += (_, args) => AppLogger.Error("Lembrete", args.ErrorCode.Message, args.ErrorCode);
             notifier.Show(toast);
-            return true;
+            return () =>
+            {
+                try
+                {
+                    notifier.Hide(toast);
+                    ToastNotificationManager.History.Remove(toast.Tag, toast.Group, AppUserModelId);
+                }
+                catch (Exception ex) { AppLogger.Error("Lembrete", ex.Message, ex); }
+            };
         }
         catch (Exception ex)
         {
             AppLogger.Error("Lembrete", ex.Message, ex);
-            return false;
+            return null;
         }
     }
 }
