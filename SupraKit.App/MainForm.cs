@@ -262,13 +262,12 @@ internal sealed partial class MainForm : DpiScaledForm
     public MainForm()
     {
         NativeTextSmoothing.AttachTree(this);
-        SuspendLayout();
         _lastSelectedBaseFolder = _settings.LastSelectedBaseFolder;
         MigrateLegacySqlScripts();
         Text = "SupraKit | Solicitações";
         Icon = new Icon(Path.Combine(AppContext.BaseDirectory, "Imagens", "icone", "icone_supra.ico"));
+        MinimumSize = new Size(1020, 760);
         Size = new Size(1180, 900);
-        var initialSize = Size;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(244, 247, 251);
         Font = UiTypography.Body();
@@ -368,9 +367,6 @@ internal sealed partial class MainForm : DpiScaledForm
         WireEnterNavigation([_arqSistDatabase], _arqSistEditor);
         SetMenuExpanded(false);
         ShowStartScreen();
-        AutoScaleDimensions = new SizeF(96, 96);
-        ResumeLayout(true);
-        FitMainWindow(initialSize);
         _themeToggle.DarkMode = _settings.DarkMode;
         _themeToggle.Toggled += (_, _) => ApplyDarkMode(_themeToggle.DarkMode);
         _menuToolTip.SetToolTip(_themeToggle, "Alternar entre tema claro e escuro");
@@ -3765,8 +3761,8 @@ internal sealed partial class MainForm : DpiScaledForm
     private void StartMenuAnimation(bool expanded)
     {
         _menuAnimationTimer.Stop();
-        _menuAnimationFromWidth = Math.Clamp((int)_shell.ColumnStyles[0].Width, LogicalToDeviceUnits(MenuCollapsedWidth), LogicalToDeviceUnits(MenuExpandedWidth));
-        _menuAnimationTargetWidth = LogicalToDeviceUnits(expanded ? MenuExpandedWidth : MenuCollapsedWidth);
+        _menuAnimationFromWidth = (int)_shell.ColumnStyles[0].Width;
+        _menuAnimationTargetWidth = expanded ? MenuExpandedWidth : MenuCollapsedWidth;
         _menuAnimationTargetExpanded = expanded;
         _menuAnimationClock.Restart();
         _menuAnimationTimer.Start();
@@ -3802,13 +3798,12 @@ internal sealed partial class MainForm : DpiScaledForm
 
     private void ApplyMenuExpansionState(bool expanded, bool applyWidth = true)
     {
-        int Pixels(int value) => IsHandleCreated ? LogicalToDeviceUnits(value) : value;
-        if (applyWidth) _shell.ColumnStyles[0].Width = Pixels(expanded ? MenuExpandedWidth : MenuCollapsedWidth);
+        if (applyWidth) _shell.ColumnStyles[0].Width = expanded ? MenuExpandedWidth : MenuCollapsedWidth;
         _menuFooter.Visible = true;
-        _menuFooter.Padding = expanded ? new Padding(Pixels(12), Pixels(6), Pixels(12), Pixels(8)) : new Padding(Pixels(6), Pixels(4), Pixels(6), Pixels(6));
-        _menuFooter.Height = Pixels(expanded
+        _menuFooter.Padding = expanded ? new Padding(12, 6, 12, 8) : new Padding(6, 4, 6, 6);
+        _menuFooter.Height = expanded
             ? (_updateButton.Tag is ReleaseUpdate ? 104 : 70)
-            : (_updateButton.Tag is ReleaseUpdate ? 78 : 48));
+            : (_updateButton.Tag is ReleaseUpdate ? 78 : 48);
         _appVersionLabel.Visible = true;
         _appVersionLabel.Text = expanded ? $"Versão {GetCurrentVersion().ToString(3)}" : GetCurrentVersion().ToString(3);
         _creatorLabel.Visible = expanded;
@@ -3816,7 +3811,7 @@ internal sealed partial class MainForm : DpiScaledForm
         if (_updateButton.Tag is ReleaseUpdate update)
         {
             _updateRow.Visible = true;
-            _updateRow.Height = Pixels(34);
+            _updateRow.Height = 34;
             _updateButton.Font = UiTypography.BodySemibold(10f);
             UpdateDownloadButtonText();
         }
@@ -3842,7 +3837,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistNav.Text = expanded ? "Comandos ARQSIST" : "";
         _menuToggle.ImageAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
         _menuToggle.TextAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
-        _menuToggle.Padding = expanded ? new Padding(LogicalToDeviceUnits(18), 0, LogicalToDeviceUnits(4), 0) : Padding.Empty;
+        _menuToggle.Padding = expanded ? new Padding(18, 0, 4, 0) : Padding.Empty;
         _menuToggle.FlatAppearance.BorderSize = 0;
         if (!IsHandleCreated) _menuToggle.Font = UiTypography.Body(12f);
         foreach (var button in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav, _reminderNav })
@@ -3850,7 +3845,7 @@ internal sealed partial class MainForm : DpiScaledForm
             if (!IsHandleCreated) button.Font = UiTypography.Body(12f);
             button.ImageAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
             button.TextAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
-            button.Padding = expanded ? new Padding(LogicalToDeviceUnits(18), 0, LogicalToDeviceUnits(4), 0) : Padding.Empty;
+            button.Padding = expanded ? new Padding(18, 0, 4, 0) : Padding.Empty;
             button.FlatAppearance.BorderSize = 0;
         }
     }
