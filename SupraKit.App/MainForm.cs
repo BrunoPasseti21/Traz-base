@@ -4759,20 +4759,23 @@ internal sealed partial class MainForm : DpiScaledForm
 
     private void ApplyTitleBarTheme()
     {
-        if (!IsHandleCreated) return;
-        var dark = _settings.DarkMode;
+        if (IsHandleCreated) ApplyTitleBarTheme(Handle, _settings.DarkMode);
+    }
+
+    private static void ApplyTitleBarTheme(IntPtr handle, bool dark)
+    {
         uint enabled = dark ? 1u : 0u;
         const int useImmersiveDarkMode = 20;
         const int useImmersiveDarkModeLegacy = 19;
-        if (DwmSetWindowAttribute(Handle, useImmersiveDarkMode, ref enabled, sizeof(uint)) != 0)
-            _ = DwmSetWindowAttribute(Handle, useImmersiveDarkModeLegacy, ref enabled, sizeof(uint));
+        if (DwmSetWindowAttribute(handle, useImmersiveDarkMode, ref enabled, sizeof(uint)) != 0)
+            _ = DwmSetWindowAttribute(handle, useImmersiveDarkModeLegacy, ref enabled, sizeof(uint));
 
         var caption = ToColorRef(dark ? Color.FromArgb(24, 30, 40) : Color.FromArgb(244, 247, 251));
         var foreground = ToColorRef(dark ? Color.FromArgb(232, 237, 245) : Color.FromArgb(29, 42, 61));
         var border = ToColorRef(dark ? Color.FromArgb(24, 30, 40) : Color.FromArgb(220, 228, 238));
-        _ = DwmSetWindowAttribute(Handle, 35, ref caption, sizeof(uint)); // DWMWA_CAPTION_COLOR (Windows 11+)
-        _ = DwmSetWindowAttribute(Handle, 36, ref foreground, sizeof(uint)); // DWMWA_TEXT_COLOR (Windows 11+)
-        _ = DwmSetWindowAttribute(Handle, 34, ref border, sizeof(uint)); // DWMWA_BORDER_COLOR (Windows 11+)
+        _ = DwmSetWindowAttribute(handle, 35, ref caption, sizeof(uint)); // DWMWA_CAPTION_COLOR (Windows 11+)
+        _ = DwmSetWindowAttribute(handle, 36, ref foreground, sizeof(uint)); // DWMWA_TEXT_COLOR (Windows 11+)
+        _ = DwmSetWindowAttribute(handle, 34, ref border, sizeof(uint)); // DWMWA_BORDER_COLOR (Windows 11+)
     }
 
     private static uint ToColorRef(Color color) => (uint)(color.R | (color.G << 8) | (color.B << 16));

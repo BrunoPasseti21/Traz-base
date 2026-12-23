@@ -8,6 +8,7 @@ internal sealed partial class MainForm
 {
     private Control _reminderView = null!;
     private Form? _activeAlert;
+    private readonly HashSet<Reminder> _failedNotifications = [];
     private readonly System.Windows.Forms.Timer _reminderClock = new() { Interval = 1000 };
 
     private Control BuildReminderView()
@@ -19,7 +20,8 @@ internal sealed partial class MainForm
         page.Controls.Add(ReminderEditor(_settings));
         page.Controls.Add(header);
         _reminderClock.Tick += (_, _) => CheckReminders();
-        Shown += (_, _) => _reminderClock.Start();
+        HandleCreated += (_, _) => _reminderClock.Start();
+        if (IsHandleCreated) _reminderClock.Start();
         Disposed += (_, _) =>
         {
             _reminderClock.Dispose();
@@ -239,15 +241,33 @@ internal sealed partial class MainForm
         var now = DateTimeOffset.Now;
         bool changed = false;
         foreach (var reminder in _settings.Reminders) changed |= reminder.Check(now);
-        if (changed) SaveReminders(_settings, this);
-        if (_activeAlert != null || _settings.Reminders.FirstOrDefault(r => r.Pending) is not { } item) return;
         var minutes = Math.Clamp(_settings.SnoozeMinutes, 1, 1440);
+        foreach (var reminder in _settings.Reminders.Where(r => r.Pending && !_failedNotifications.Contains(r)))
+        {
+            if (ToastNotifier.TryShowReminder(reminder, minutes, _settings.ReminderSound,
+                () => DispatchReminder(() => ReminderAlert(reminder, minutes, details: true).Show()),
+                () => DispatchReminder(() =>
+                {
+                    if (!_settings.Reminders.Contains(reminder)) return;
+                    reminder.Pending = true;
+                    _failedNotifications.Add(reminder);
+                    SaveReminders(_settings, this);
+                })))
+            {
+                reminder.Pending = false;
+                changed = true;
+            }
+            else _failedNotifications.Add(reminder);
+        }
+        if (changed) SaveReminders(_settings, this);
+        if (_activeAlert != null || _failedNotifications.FirstOrDefault() is not { } item) return;
         var alert = _activeAlert = ReminderAlert(item, minutes);
         var player = new SoundPlayer();
         alert.FormClosed += (_, _) =>
         {
             player.Stop();
             player.Dispose();
+            _failedNotifications.Remove(item);
             item.Pending = false;
             if (alert.DialogResult == DialogResult.Retry) item.SnoozeUtc = DateTime.UtcNow.AddMinutes(minutes);
             SaveReminders(_settings, this);
@@ -257,11 +277,20 @@ internal sealed partial class MainForm
         alert.Show();
     }
 
-    internal static Form ReminderAlert(Reminder item, int minutes)
+    private void DispatchReminder(Action callback)
+    {
+        try
+        {
+            if (IsHandleCreated && !IsDisposed) BeginInvoke(callback);
+        }
+        catch (InvalidOperationException) when (Disposing || IsDisposed || !IsHandleCreated) { }
+    }
+
+    internal static Form ReminderAlert(Reminder item, int minutes, bool details = false)
     {
         var alert = new DpiScaledForm
         {
-            Text = "Lembrete • SupraKit", TopMost = true, StartPosition = FormStartPosition.CenterScreen,
+            Text = "Lembrete • SupraKit", TopMost = !details, StartPosition = FormStartPosition.CenterScreen,
             ClientSize = new Size(480, 290), MinimumSize = new Size(410, 300), MaximizeBox = false
         };
         NativeTextSmoothing.AttachTree(alert);
@@ -269,11 +298,15 @@ internal sealed partial class MainForm
         var note = ReminderNote();
         note.ReadOnly = true;
         note.Text = item.Note;
-        note.BackColor = Color.White;
+        var dark = ThemeState.IsDark;
+        alert.HandleCreated += (_, _) => ApplyTitleBarTheme(alert.Handle, dark);
+        alert.BackColor = panel.BackColor = dark ? Color.FromArgb(24, 30, 40) : Color.White;
+        ApplyReminderInputTheme(note, dark);
         var title = Caption(item.Name);
+        title.ForeColor = dark ? Color.FromArgb(232, 237, 245) : Ink;
         title.MaximumSize = new Size(320, 0);
         title.UseMnemonic = false;
-        panel.Controls.AddRange([title, note, ReminderRow(
+        panel.Controls.AddRange([title, note, details ? ReminderRow(ReminderButton("Fechar", alert.Close)) : ReminderRow(
             ReminderButton($"Soneca {minutes} min", () => { alert.DialogResult = DialogResult.Retry; alert.Close(); }),
             ReminderButton("Dispensar", alert.Close))]);
         alert.Controls.Add(panel);

@@ -26,6 +26,48 @@ public sealed class ReminderTests
         Assert.IsTrue(copy.Check(now.AddDays(7)));
     }
 
+    [TestMethod]
+    public void WindowsReminderUsesSystemActionsAndConfiguredSound()
+    {
+        var item = new Reminder { Name = "Reunião & café", Note = "🔔 <receba> https://example.org/?a=1&b=2", Loop = true };
+        var xml = new Windows.Data.Xml.Dom.XmlDocument();
+        xml.LoadXml(ToastNotifier.ReminderXml(item, 17, 9));
+        Assert.AreEqual(item.Name, xml.SelectSingleNode("//text[1]").InnerText);
+        Assert.AreEqual(item.Note, xml.SelectSingleNode("//text[2]").InnerText);
+        Assert.AreEqual("17", xml.SelectSingleNode("//input/@defaultInput").NodeValue);
+        Assert.IsNotNull(xml.SelectSingleNode("//selection[@id='17']"));
+        Assert.IsNotNull(xml.SelectSingleNode("//action[@activationType='system' and @arguments='snooze' and @hint-inputId='minutes']"));
+        Assert.IsNotNull(xml.SelectSingleNode("//action[@activationType='system' and @arguments='dismiss']"));
+        Assert.IsNotNull(xml.SelectSingleNode("//audio[@loop='true' and @src='ms-winsoundevent:Notification.Looping.Alarm10']"));
+        item.Loop = false;
+        xml.LoadXml(ToastNotifier.ReminderXml(item, 5, 0));
+        Assert.IsNotNull(xml.SelectSingleNode("//audio[@loop='false' and @src='ms-winsoundevent:Notification.Looping.Alarm']"));
+        Assert.AreEqual(1u, xml.SelectNodes("//selection[@id='5']").Length);
+    }
+
+    [STATestMethod]
+    public void ReminderAlertAndDetailsUseContrastingThemeColors()
+    {
+        var previous = ThemeState.IsDark;
+        try
+        {
+            foreach (bool dark in new[] { true, false })
+            foreach (bool details in new[] { true, false })
+            {
+                ThemeState.IsDark = dark;
+                using var form = MainForm.ReminderAlert(new Reminder { Name = "Reunião", Note = "🔔 Receba\nhttps://example.org/?agenda=1&dia=2" }, 5, details);
+                var panel = form.Controls[0];
+                var title = panel.Controls.OfType<Label>().Single();
+                var note = panel.Controls.OfType<RichTextBox>().Single();
+                Assert.AreEqual(dark, panel.BackColor.GetBrightness() < 0.5f);
+                Assert.AreNotEqual(dark, title.ForeColor.GetBrightness() < 0.5f);
+                Assert.AreEqual(dark, note.BackColor.GetBrightness() < 0.5f);
+                Assert.AreNotEqual(dark, note.ForeColor.GetBrightness() < 0.5f);
+            }
+        }
+        finally { ThemeState.IsDark = previous; }
+    }
+
     [STATestMethod]
     public void ReminderLayoutsFitAtMinimumWidth()
     {

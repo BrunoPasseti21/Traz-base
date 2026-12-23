@@ -78,4 +78,54 @@ internal static class ToastNotifier
             return false;
         }
     }
+
+    internal static string ReminderXml(Reminder item, int minutes, int sound)
+    {
+        minutes = Math.Clamp(minutes, 1, 1440);
+        var alarm = Math.Clamp(sound, 0, 9) + 1;
+        var suffix = alarm == 1 ? "" : alarm.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var choices = string.Concat(new[] { minutes, 5, 10, 15, 30 }.Distinct().Order()
+            .Select(value => $"<selection id=\"{value}\" content=\"{value} min\"/>"));
+        return $"""
+            <toast scenario="{(item.Loop ? "alarm" : "reminder")}" duration="long">
+              <visual>
+                <binding template="ToastGeneric">
+                  <text>{SecurityElement.Escape(item.Name)}</text>
+                  <text>{SecurityElement.Escape(item.Note)}</text>
+                </binding>
+              </visual>
+              <actions>
+                <input id="minutes" type="selection" defaultInput="{minutes}">{choices}</input>
+                <action activationType="system" arguments="snooze" hint-inputId="minutes" content="Soneca"/>
+                <action activationType="system" arguments="dismiss" content="Dispensar"/>
+              </actions>
+              <audio src="ms-winsoundevent:Notification.Looping.Alarm{suffix}" loop="{(item.Loop ? "true" : "false")}"/>
+            </toast>
+            """;
+    }
+
+    internal static bool TryShowReminder(Reminder item, int minutes, int sound, Action open, Action failed)
+    {
+        try
+        {
+            var notifier = ToastNotificationManager.CreateToastNotifier(AppUserModelId);
+            if (notifier.Setting != NotificationSetting.Enabled) return false;
+            var xml = new XmlDocument();
+            xml.LoadXml(ReminderXml(item, minutes, sound));
+            var toast = new ToastNotification(xml);
+            toast.Activated += (_, _) => open();
+            toast.Failed += (_, args) =>
+            {
+                AppLogger.Error("Lembrete", args.ErrorCode.Message, args.ErrorCode);
+                failed();
+            };
+            notifier.Show(toast);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Lembrete", ex.Message, ex);
+            return false;
+        }
+    }
 }
