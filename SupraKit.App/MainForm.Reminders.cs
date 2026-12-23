@@ -68,16 +68,74 @@ internal sealed partial class MainForm
         field.ForeColor = dark ? Color.FromArgb(232, 237, 245) : Ink;
     }
 
+    private sealed class ReminderTimeBox : MaskedTextBox
+    {
+        public ReminderTimeBox() : base("00:00") { }
+
+        protected override void WndProc(ref Message m)
+        {
+            const int wmChar = 0x0102;
+            if (m.Msg == wmChar && char.IsAsciiDigit((char)m.WParam))
+            {
+                char digit = (char)m.WParam;
+                var text = MaskedTextProvider!.ToDisplayString();
+                if (SelectionStart == 0 && digit == '2' && text[1] is >= '4' and <= '9')
+                {
+                    Text = SelectionLength > 2 ? "2_:__" : "2_" + text[2..];
+                    Select(1, 0);
+                    return;
+                }
+                if (SelectionStart switch
+                {
+                    0 => digit > '2',
+                    1 => text[0] == '2' && digit > '3',
+                    2 or 3 => digit > '5',
+                    _ => false
+                }) return;
+            }
+            base.WndProc(ref m);
+        }
+    }
+
     internal static Control ReminderEditor(AppSettings settings)
     {
         var panel = ReminderPanel();
         var list = new ComboBox { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList };
         var name = new TextBox { Dock = DockStyle.Top, MaxLength = 100 };
         var note = ReminderNote();
-        var time = new MaskedTextBox("00:00")
+        var time = new ReminderTimeBox()
         {
             Culture = CultureInfo.InvariantCulture, Width = 100, TextAlign = HorizontalAlignment.Center,
-            InsertKeyMode = InsertKeyMode.Overwrite, AccessibleName = "Horário"
+            InsertKeyMode = InsertKeyMode.Overwrite, AccessibleName = "Horário",
+            AsciiOnly = true, RejectInputOnFirstFailure = true
+        };
+        string lastTime = time.MaskedTextProvider!.ToDisplayString();
+        time.TextChanged += (_, _) =>
+        {
+            var text = time.MaskedTextProvider!.ToDisplayString();
+            if (text[0] is >= '3' and <= '9' || text[0] == '2' && text[1] is >= '4' and <= '9'
+                || text[3] is >= '6' and <= '9')
+            {
+                int position = time.SelectionStart;
+                time.Text = lastTime;
+                time.Select(position, 0);
+                return;
+            }
+            lastTime = text;
+        };
+        time.KeyPress += (_, e) =>
+        {
+            if (!char.IsAsciiDigit(e.KeyChar)) return;
+            int position = time.SelectionStart;
+            if (position == 0 && e.KeyChar == '2' && lastTime[1] is >= '4' and <= '9' && time.SelectionLength < 2)
+                time.Select(0, 2);
+            e.Handled = position switch
+            {
+                0 => e.KeyChar > '2',
+                1 => lastTime[0] == '2' && e.KeyChar > '3',
+                2 or 3 => e.KeyChar > '5',
+                _ => false
+            };
         };
         bool ReadTime(out TimeOnly value) =>
             TimeOnly.TryParseExact(time.Text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out value);

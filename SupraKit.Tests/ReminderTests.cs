@@ -59,6 +59,47 @@ public sealed class ReminderTests
     }
 
     [STATestMethod]
+    public void ReminderTimeLimitsHoursAndMinutesDuringEditing()
+    {
+        using var panel = MainForm.ReminderEditor(new AppSettings());
+        panel.CreateControl();
+        var time = panel.Controls.OfType<MaskedTextBox>().Single();
+        time.Text = "18:52";
+        foreach (var invalid in new[] { "18:92", "23:60", "24:00", "99:99" })
+        {
+            time.SelectAll();
+            time.SelectedText = invalid;
+            Assert.AreEqual("18:52", time.Text);
+        }
+        void TypeDigits(string digits)
+        {
+            foreach (char digit in digits)
+            {
+                SendMessage(time.Handle, 0x0102, (IntPtr)digit, IntPtr.Zero);
+            }
+        }
+        time.Select(3, 0);
+        TypeDigits("9");
+        Assert.AreEqual("18:52", time.Text);
+        time.Select(0, 0);
+        TypeDigits("2359");
+        Assert.AreEqual("23:59", time.Text);
+        time.Text = "18:52";
+        time.SelectAll();
+        TypeDigits("2359");
+        Assert.AreEqual("23:59", time.Text);
+        time.Select(1, 0);
+        TypeDigits("4");
+        Assert.AreEqual("23:59", time.Text);
+        time.SelectAll();
+        TypeDigits("0000");
+        Assert.AreEqual("00:00", time.Text);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, IntPtr lParam);
+
+    [STATestMethod]
     public void RepeatedSnoozeRestoresMessageAndDelayUntilDismissed()
     {
         var now = new DateTimeOffset(2026, 12, 31, 23, 59, 0, TimeSpan.FromHours(-3));
