@@ -386,11 +386,13 @@ internal sealed partial class MainForm
 
     internal static Form ReminderAlert(Reminder item, int minutes, bool details = false)
     {
+        var icon = new Icon(Path.Combine(AppContext.BaseDirectory, "Imagens", "icone", "icone_supra.ico"));
         var alert = new DpiScaledForm
         {
-            Text = "Lembrete • SupraKit", TopMost = !details, StartPosition = FormStartPosition.CenterScreen,
-            ClientSize = new Size(480, 290), MinimumSize = new Size(410, 300), MaximizeBox = false
+            Text = "Lembrete • SupraKit", Icon = icon, TopMost = true, StartPosition = FormStartPosition.CenterScreen,
+            ClientSize = new Size(480, 220), FormBorderStyle = FormBorderStyle.FixedSingle, MaximizeBox = false
         };
+        alert.Disposed += (_, _) => icon.Dispose();
         NativeTextSmoothing.AttachTree(alert);
         var panel = ReminderPanel();
         var note = ReminderNote();
@@ -402,12 +404,48 @@ internal sealed partial class MainForm
         ApplyReminderInputTheme(note, dark);
         var title = Caption(item.Name);
         title.ForeColor = dark ? Color.FromArgb(232, 237, 245) : Ink;
-        title.MaximumSize = new Size(320, 0);
+        title.Margin = new Padding(3, 0, 3, 4);
         title.UseMnemonic = false;
-        panel.Controls.AddRange([title, note, details ? ReminderRow(ReminderButton("Fechar", alert.Close)) : ReminderRow(
+        var actions = details ? ReminderRow(ReminderButton("Fechar", alert.Close)) : ReminderRow(
             ReminderButton($"Soneca {minutes} min", () => { alert.DialogResult = DialogResult.Retry; alert.Close(); }),
-            ReminderButton("Dispensar", alert.Close))]);
+            ReminderButton("Dispensar", alert.Close));
+        panel.AutoScroll = false;
+        panel.RowCount = 3;
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        note.Dock = DockStyle.Fill;
+        note.Visible = !string.IsNullOrWhiteSpace(item.Note);
+        panel.Controls.Add(title, 0, 0);
+        panel.Controls.Add(note, 0, 1);
+        panel.Controls.Add(actions, 0, 2);
         alert.Controls.Add(panel);
+
+        void Fit()
+        {
+            var workingArea = Screen.FromControl(alert).WorkingArea;
+            int width = Math.Min(alert.LogicalToDeviceUnits(480), workingArea.Width - (alert.Width - alert.ClientSize.Width));
+            int innerWidth = width - panel.Padding.Horizontal;
+            title.MaximumSize = new Size(innerWidth - title.Margin.Horizontal, 0);
+            int fixedHeight = panel.Padding.Vertical + title.PreferredHeight + title.Margin.Vertical
+                + actions.GetPreferredSize(new Size(innerWidth, 0)).Height;
+            int noteHeight = 0;
+            if (!string.IsNullOrWhiteSpace(item.Note))
+            {
+                note.Width = innerWidth - note.Margin.Horizontal;
+                int lines = note.GetLineFromCharIndex(note.TextLength) + 1;
+                noteHeight = lines * note.Font.Height + alert.LogicalToDeviceUnits(12) + note.Margin.Vertical;
+            }
+            int limit = Math.Max(fixedHeight, workingArea.Height * 3 / 4);
+            alert.ClientSize = new Size(width, Math.Min(fixedHeight + noteHeight, limit));
+        }
+        alert.Load += (_, _) => Fit();
+        alert.DpiChanged += (_, _) => alert.BeginInvoke(Fit);
+        alert.Shown += (_, _) =>
+        {
+            alert.BringToFront();
+            alert.Activate();
+        };
         return alert;
     }
 }

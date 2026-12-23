@@ -90,6 +90,27 @@ public sealed class ReminderTests
     }
 
     [STATestMethod]
+    public void AlertFitsContentAndKeepsActionsVisible()
+    {
+        int last = 0;
+        foreach (string text in new[] { "", "Olá", "🔔 Receba\nhttps://example.org/" + new string('a', 85), new string('x', 8000) })
+        {
+            using var form = MainForm.ReminderAlert(new Reminder { Name = "Avisar o Laerte", Note = text }, 5, true);
+            form.StartPosition = FormStartPosition.Manual;
+            form.Location = new Point(-10000, -10000);
+            form.ShowInTaskbar = false;
+            form.Show();
+            Assert.IsTrue(form.TopMost);
+            Assert.IsNotNull(form.Icon);
+            var panel = form.Controls[0];
+            var buttons = panel.Controls.OfType<FlowLayoutPanel>().Single();
+            Assert.IsTrue(form.ClientSize.Height > last, $"{last} -> {form.ClientSize}");
+            last = form.ClientSize.Height;
+            Assert.AreEqual(panel.ClientSize.Height - panel.Padding.Bottom, buttons.Bottom);
+        }
+    }
+
+    [STATestMethod]
     public void ReminderAlertAndDetailsUseContrastingThemeColors()
     {
         var previous = ThemeState.IsDark;
