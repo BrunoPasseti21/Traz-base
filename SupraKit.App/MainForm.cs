@@ -267,8 +267,8 @@ internal sealed partial class MainForm : DpiScaledForm
         MigrateLegacySqlScripts();
         Text = "SupraKit | Solicitações";
         Icon = new Icon(Path.Combine(AppContext.BaseDirectory, "Imagens", "icone", "icone_supra.ico"));
-        MinimumSize = new Size(1020, 760);
         Size = new Size(1180, 900);
+        var initialSize = Size;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(244, 247, 251);
         Font = UiTypography.Body();
@@ -370,6 +370,7 @@ internal sealed partial class MainForm : DpiScaledForm
         ShowStartScreen();
         AutoScaleDimensions = new SizeF(96, 96);
         ResumeLayout(true);
+        FitMainWindow(initialSize);
         _themeToggle.DarkMode = _settings.DarkMode;
         _themeToggle.Toggled += (_, _) => ApplyDarkMode(_themeToggle.DarkMode);
         _menuToolTip.SetToolTip(_themeToggle, "Alternar entre tema claro e escuro");
@@ -763,7 +764,23 @@ internal sealed partial class MainForm : DpiScaledForm
             TrayCopySicDynamicPassword();
             return;
         }
+        const int WmDpiChanged = 0x02E0;
+        var previousSize = m.Msg == WmDpiChanged ? Size : Size.Empty;
         base.WndProc(ref m);
+        if (m.Msg == WmDpiChanged && _homeView is not null)
+            FitMainWindow(previousSize);
+    }
+
+    private void FitMainWindow(Size requestedSize)
+    {
+        var available = Screen.FromControl(this).WorkingArea.Size;
+        MinimumSize = new Size(Math.Min(1020, available.Width), Math.Min(760, available.Height));
+        if (WindowState == FormWindowState.Normal)
+            Size = new Size(Math.Min(requestedSize.Width, available.Width), Math.Min(requestedSize.Height, available.Height));
+        var home = (TableLayoutPanel)_homeView;
+        home.RowStyles[0].Height = 420;
+        _homeLogo.MinimumSize = new Size(600, 400);
+        _homeLogo.Size = _homeLogo.MinimumSize;
     }
 
     private void RegisterSicPasswordHotKey()
@@ -3825,12 +3842,12 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistNav.Text = expanded ? "Comandos ARQSIST" : "";
         _menuToggle.ImageAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
         _menuToggle.TextAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
-        _menuToggle.Padding = expanded ? new Padding(18, 0, 4, 0) : Padding.Empty;
+        _menuToggle.Padding = expanded ? new Padding(LogicalToDeviceUnits(18), 0, LogicalToDeviceUnits(4), 0) : Padding.Empty;
         _menuToggle.FlatAppearance.BorderSize = 0;
-        _menuToggle.Font = UiTypography.Body(12f);
+        if (!IsHandleCreated) _menuToggle.Font = UiTypography.Body(12f);
         foreach (var button in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav, _reminderNav })
         {
-            button.Font = UiTypography.Body(12f);
+            if (!IsHandleCreated) button.Font = UiTypography.Body(12f);
             button.ImageAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
             button.TextAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
             button.Padding = expanded ? new Padding(LogicalToDeviceUnits(18), 0, LogicalToDeviceUnits(4), 0) : Padding.Empty;
