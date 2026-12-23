@@ -15,7 +15,7 @@ internal sealed class NativeTextSmoothing : NativeWindow
         var hook = new NativeTextSmoothing();
         Hooks.Add(control, hook);
         control.ControlAdded += (_, e) => { if (e.Control is not null) AttachTree(e.Control); };
-        if (control is TextBoxBase or ListView or ListBox or ComboBox or DateTimePicker)
+        if (control is TextBoxBase or ListView or ListBox or ComboBox)
         {
             void AttachHandle()
             {

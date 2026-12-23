@@ -4683,6 +4683,7 @@ internal sealed partial class MainForm : DpiScaledForm
                 if (control == _arqEmpDatabase || control == _arqSistDatabase)
                     textBox.BorderStyle = BorderStyle.FixedSingle; // 1 px também no campo de base dos comandos
             }
+            else if (control is MaskedTextBox or ThemedRichTextBox && _reminderView.Contains(control)) ApplyReminderInputTheme(control, dark);
             else if (control is NumericUpDown numeric) { numeric.BackColor = input; numeric.ForeColor = text; }
             else if (control is ComboBox combo)
             {

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Media;
+using System.Globalization;
 
 namespace SupraKit.App;
 
@@ -57,23 +58,44 @@ internal sealed partial class MainForm
         return row;
     }
 
+    internal static void ApplyReminderInputTheme(Control field, bool dark)
+    {
+        field.BackColor = dark ? Color.FromArgb(43, 53, 69) : Color.FromArgb(249, 251, 254);
+        field.ForeColor = dark ? Color.FromArgb(232, 237, 245) : Ink;
+    }
+
     internal static Control ReminderEditor(AppSettings settings)
     {
         var panel = ReminderPanel();
         var list = new ComboBox { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList };
         var name = new TextBox { Dock = DockStyle.Top, MaxLength = 100 };
         var note = ReminderNote();
-        var time = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 100 };
+        var time = new MaskedTextBox("00:00")
+        {
+            Culture = CultureInfo.InvariantCulture, Width = 100, TextAlign = HorizontalAlignment.Center,
+            InsertKeyMode = InsertKeyMode.Overwrite, AccessibleName = "Horário"
+        };
+        bool ReadTime(out TimeOnly value) =>
+            TimeOnly.TryParseExact(time.Text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
+        time.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode is not (Keys.Up or Keys.Down) || !ReadTime(out var value)) return;
+            int step = e.KeyCode == Keys.Up ? 1 : -1;
+            bool hours = time.SelectionStart < 3;
+            time.Text = (hours ? value.AddHours(step) : value.AddMinutes(step)).ToString("HH:mm", CultureInfo.InvariantCulture);
+            time.Select(hours ? 0 : 3, 2);
+            e.SuppressKeyPress = true;
+        };
         var days = new[] { "Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb" }
-            .Select(day => new ThemedCheckBox { Text = day, AutoSize = true }).ToArray();
-        var loop = new ThemedCheckBox { Text = "Som contínuo até dispensar ou usar a soneca", AutoSize = true };
+            .Select(day => new ThemedCheckBox { BackColor = Color.Transparent, Text = day, AutoSize = true }).ToArray();
+        var loop = new ThemedCheckBox { BackColor = Color.Transparent, Text = "Som contínuo até dispensar ou usar a soneca", AutoSize = true };
         var remove = ReminderButton("Excluir", Delete);
         void LoadSelection()
         {
             var item = list.SelectedItem as Reminder;
             name.Text = item?.Name ?? "";
             note.Text = item?.Note ?? "";
-            time.Value = DateTime.Today.Add((item?.Time ?? new TimeOnly(9, 0)).ToTimeSpan());
+            time.Text = (item?.Time ?? new TimeOnly(9, 0)).ToString("HH:mm", CultureInfo.InvariantCulture);
             for (int i = 0; i < days.Length; i++)
                 days[i].Checked = item?.Days.Contains((DayOfWeek)i) ?? true;
             loop.Checked = item?.Loop ?? false;
@@ -111,7 +133,13 @@ internal sealed partial class MainForm
             }
             var old = list.SelectedItem as Reminder;
             if (old != null && IsPending(old)) return;
-            var scheduled = new TimeOnly(time.Value.Hour, time.Value.Minute);
+            if (!ReadTime(out var scheduled))
+            {
+                MessageBox.Show(panel, "Informe um horário válido entre 00:00 e 23:59.", "Lembrete");
+                time.Focus();
+                time.SelectAll();
+                return;
+            }
             var item = new Reminder
             {
                 Name = name.Text.Trim(), Note = note.Text, Days = repeat, Loop = loop.Checked, Time = scheduled,
@@ -130,7 +158,7 @@ internal sealed partial class MainForm
         }
         Reload(null);
         panel.Controls.AddRange([Caption("Lembretes salvos"), list, Caption("Nome"), name,
-            Caption("Observação   ·   Use Win + . para emojis e cole links com https://"), note,
+            Caption("Observação"), note,
             Caption("Horário"), time, Caption("Repetir nos dias"), ReminderRow(days), loop,
             ReminderRow(ReminderButton("Salvar", Save), ReminderButton("Novo", () => { list.SelectedIndex = 0; LoadSelection(); }), remove)]);
         return panel;

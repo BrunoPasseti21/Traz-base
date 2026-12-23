@@ -39,7 +39,7 @@ public sealed class ReminderTests
                 NativeTextSmoothing.AttachTree(host);
                 host.Controls.Add(view);
                 host.CreateControl();
-                if (view.Controls.OfType<DateTimePicker>().Any()) view.Controls.OfType<ComboBox>().Single().SelectedIndex = 1;
+                if (view.Controls.OfType<MaskedTextBox>().Any()) view.Controls.OfType<ComboBox>().Single().SelectedIndex = 1;
                 host.Scale(new SizeF(scale, scale));
                 foreach (Control field in view.Controls)
                 {
@@ -53,6 +53,33 @@ public sealed class ReminderTests
                 using var bitmap = new Bitmap(host.Width, host.Height);
                 host.DrawToBitmap(bitmap, host.ClientRectangle);
                 Verify(view);
+                if (view.Controls.OfType<MaskedTextBox>().SingleOrDefault() is { } time)
+                {
+                    Assert.AreEqual("00:00", time.Text);
+                    Assert.IsTrue(view.Controls.OfType<Label>().Any(label => label.Text == "Observação"));
+                    var checks = view.Controls.OfType<FlowLayoutPanel>().SelectMany(row => row.Controls.OfType<ThemedCheckBox>())
+                        .Concat(view.Controls.OfType<ThemedCheckBox>()).ToArray();
+                    Assert.HasCount(8, checks);
+                    foreach (var check in checks) Assert.AreEqual(Color.Transparent, check.BackColor);
+                    var previous = ThemeState.IsDark;
+                    try
+                    {
+                        foreach (bool dark in new[] { false, true })
+                        {
+                            ThemeState.IsDark = dark;
+                            view.BackColor = dark ? Color.FromArgb(24, 30, 40) : Color.FromArgb(244, 247, 251);
+                            MainForm.ApplyReminderInputTheme(time, dark);
+                            host.DrawToBitmap(bitmap, host.ClientRectangle);
+                            Assert.AreEqual(dark, time.BackColor.GetBrightness() < 0.5f);
+                            foreach (var check in checks)
+                            {
+                                var corner = host.PointToClient(check.PointToScreen(new Point(0, 0)));
+                                Assert.AreEqual(view.BackColor.ToArgb(), bitmap.GetPixel(corner.X, corner.Y).ToArgb());
+                            }
+                        }
+                    }
+                    finally { ThemeState.IsDark = previous; }
+                }
             }
         }
     }
@@ -62,7 +89,7 @@ public sealed class ReminderTests
         foreach (Control field in parent.Controls)
         {
             if (field is ThemedRichTextBox note) Assert.IsTrue(note.SmoothTextRendering);
-            else if (field is TextBoxBase or ComboBox or DateTimePicker) TextSmoothingTests.AssertSmooth(field);
+            else if (field is TextBoxBase or ComboBox) TextSmoothingTests.AssertSmooth(field);
             Assert.IsTrue(field.Right <= parent.ClientSize.Width, $"{field} {field.Bounds} {parent.ClientSize}");
             foreach (Control other in parent.Controls)
                 if (field != other) Assert.IsFalse(field.Bounds.IntersectsWith(other.Bounds), $"{field} {field.Bounds} {other} {other.Bounds}");

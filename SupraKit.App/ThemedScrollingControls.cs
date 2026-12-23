@@ -118,6 +118,7 @@ internal sealed class ThemedCheckBox : Control
 
     public ThemedCheckBox()
     {
+        SetStyle(ControlStyles.SupportsTransparentBackColor, true);
         SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
         TabStop = true;
     }
@@ -149,7 +150,7 @@ internal sealed class ThemedCheckBox : Control
         var dark = ThemeState.IsDark;
         var surface = dark ? Color.FromArgb(34, 42, 55) : Color.White;
         var text = Enabled ? (dark ? Color.FromArgb(232, 237, 245) : Color.FromArgb(29, 42, 61)) : (dark ? Color.FromArgb(120, 130, 148) : Color.FromArgb(160, 168, 181));
-        e.Graphics.Clear(surface);
+        if (BackColor != Color.Transparent) e.Graphics.Clear(surface);
 
         var boxTop = (Height - 16) / 2;
         var box = new Rectangle(1, boxTop, 16, 16);
