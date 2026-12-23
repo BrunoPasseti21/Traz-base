@@ -123,20 +123,6 @@ internal sealed partial class MainForm
             }
             lastTime = text;
         };
-        time.KeyPress += (_, e) =>
-        {
-            if (!char.IsAsciiDigit(e.KeyChar)) return;
-            int position = time.SelectionStart;
-            if (position == 0 && e.KeyChar == '2' && lastTime[1] is >= '4' and <= '9' && time.SelectionLength < 2)
-                time.Select(0, 2);
-            e.Handled = position switch
-            {
-                0 => e.KeyChar > '2',
-                1 => lastTime[0] == '2' && e.KeyChar > '3',
-                2 or 3 => e.KeyChar > '5',
-                _ => false
-            };
-        };
         bool ReadTime(out TimeOnly value) =>
             TimeOnly.TryParseExact(time.Text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
         time.KeyDown += (_, e) =>
