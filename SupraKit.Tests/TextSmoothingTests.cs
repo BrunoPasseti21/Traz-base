@@ -233,7 +233,7 @@ public sealed class TextSmoothingTests
         }
     }
 
-    private static NativeTextSmoothing.LogFont AssertSmooth(Control control)
+    internal static NativeTextSmoothing.LogFont AssertSmooth(Control control)
     {
         var font = SendMessage(control.Handle, 0x0031, IntPtr.Zero, IntPtr.Zero);
         Assert.AreNotEqual(IntPtr.Zero, font, control.GetType().Name);

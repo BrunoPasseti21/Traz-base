@@ -25,13 +25,18 @@ internal enum StartScreen
     ComandosArqSist,
     ConfigurarSic,
     Atalhos,
-    CopiarSql
+    CopiarSql,
+    Lembrete
 }
 
 internal sealed class AppSettings
 {
     /// <summary>Versão que introduziu o tutorial guiado.</summary>
     public const string TutorialIntroVersion = "0.9.6";
+
+    public List<Reminder> Reminders { get; set; } = new();
+    public int SnoozeMinutes { get; set; } = 5;
+    public int ReminderSound { get; set; }
 
     public string SolicitationRoot { get; set; } = "";
     public string BasesRoot { get; set; } = "";

@@ -1,0 +1,254 @@
+using System.Diagnostics;
+using System.Media;
+
+namespace SupraKit.App;
+
+internal sealed partial class MainForm
+{
+    private Control _reminderView = null!;
+    private Form? _activeAlert;
+    private readonly System.Windows.Forms.Timer _reminderClock = new() { Interval = 1000 };
+
+    private Control BuildReminderView()
+    {
+        var page = new Panel { Dock = DockStyle.Fill, Padding = new Padding(26, 10, 26, 10) };
+        var header = BuildHeader("Lembrete", "Os avisos funcionam com o SupraKit aberto, inclusive na bandeja.");
+        header.Dock = DockStyle.Top;
+        header.Height = 96;
+        page.Controls.Add(ReminderEditor(_settings));
+        page.Controls.Add(header);
+        _reminderClock.Tick += (_, _) => CheckReminders();
+        Shown += (_, _) => _reminderClock.Start();
+        Disposed += (_, _) =>
+        {
+            _reminderClock.Dispose();
+            _activeAlert?.Dispose();
+        };
+        return page;
+    }
+
+    private static TableLayoutPanel ReminderPanel() => new()
+    {
+        Dock = DockStyle.Fill, AutoScroll = true, ColumnCount = 1,
+        ColumnStyles = { new ColumnStyle(SizeType.Percent, 100) },
+        Padding = new Padding(16), BackColor = Surface, Font = UiTypography.Body(10)
+    };
+
+    private static SmoothLabel Caption(string text) => new()
+    {
+        Text = text, AutoSize = true, Font = UiTypography.BodySemibold(10), Margin = new Padding(3, 8, 3, 2)
+    };
+
+    private static RoundedButton ReminderButton(string text, Action click)
+    {
+        var button = new RoundedButton
+        {
+            Text = text, Font = UiTypography.BodySemibold(10), Size = new Size(134, 36),
+            FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(31, 111, 235), ForeColor = Color.White
+        };
+        button.Click += (_, _) => click();
+        return button;
+    }
+
+    private static FlowLayoutPanel ReminderRow(params Control[] controls)
+    {
+        var row = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top, Margin = Padding.Empty };
+        row.Controls.AddRange(controls);
+        return row;
+    }
+
+    internal static Control ReminderEditor(AppSettings settings)
+    {
+        var panel = ReminderPanel();
+        var list = new ComboBox { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList };
+        var name = new TextBox { Dock = DockStyle.Top, MaxLength = 100 };
+        var note = ReminderNote();
+        var time = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 100 };
+        var days = new[] { "Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb" }
+            .Select(day => new ThemedCheckBox { Text = day, AutoSize = true }).ToArray();
+        var loop = new ThemedCheckBox { Text = "Som contínuo até dispensar ou usar a soneca", AutoSize = true };
+        var remove = ReminderButton("Excluir", Delete);
+        void LoadSelection()
+        {
+            var item = list.SelectedItem as Reminder;
+            name.Text = item?.Name ?? "";
+            note.Text = item?.Note ?? "";
+            time.Value = DateTime.Today.Add((item?.Time ?? new TimeOnly(9, 0)).ToTimeSpan());
+            for (int i = 0; i < days.Length; i++)
+                days[i].Checked = item?.Days.Contains((DayOfWeek)i) ?? true;
+            loop.Checked = item?.Loop ?? false;
+            remove.Visible = item != null;
+        }
+        list.SelectedIndexChanged += (_, _) => LoadSelection();
+        void Reload(Reminder? selected)
+        {
+            list.Items.Clear();
+            list.Items.Add("Novo lembrete");
+            foreach (var reminder in settings.Reminders.OrderBy(r => r.Time)) list.Items.Add(reminder);
+            list.SelectedIndex = selected == null ? 0 : list.Items.IndexOf(selected);
+        }
+        bool IsPending(Reminder item)
+        {
+            if (!item.Pending) return false;
+            MessageBox.Show(panel, "Dispense o alerta antes de alterar este lembrete.", "Lembrete");
+            return true;
+        }
+        void Delete()
+        {
+            if (list.SelectedItem is not Reminder item || IsPending(item) ||
+                MessageBox.Show(panel, $"Excluir “{item.Name}”?", "Lembrete", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+            settings.Reminders.Remove(item);
+            if (!SaveReminders(settings, panel)) { settings.Reminders.Add(item); return; }
+            Reload(null);
+        }
+        void Save()
+        {
+            var repeat = Enum.GetValues<DayOfWeek>().Where(day => days[(int)day].Checked).ToArray();
+            if (string.IsNullOrWhiteSpace(name.Text) || repeat.Length == 0)
+            {
+                MessageBox.Show(panel, "Informe um nome e selecione pelo menos um dia.", "Lembrete");
+                return;
+            }
+            var old = list.SelectedItem as Reminder;
+            if (old != null && IsPending(old)) return;
+            var scheduled = new TimeOnly(time.Value.Hour, time.Value.Minute);
+            var item = new Reminder
+            {
+                Name = name.Text.Trim(), Note = note.Text, Days = repeat, Loop = loop.Checked, Time = scheduled,
+                LastTrigger = old?.Time == scheduled ? old.LastTrigger : null,
+                SnoozeUtc = old?.Time == scheduled ? old.SnoozeUtc : null
+            };
+            if (old != null) settings.Reminders.Remove(old);
+            settings.Reminders.Add(item);
+            if (!SaveReminders(settings, panel))
+            {
+                settings.Reminders.Remove(item);
+                if (old != null) settings.Reminders.Add(old);
+                return;
+            }
+            Reload(item);
+        }
+        Reload(null);
+        panel.Controls.AddRange([Caption("Lembretes salvos"), list, Caption("Nome"), name,
+            Caption("Observação   ·   Use Win + . para emojis e cole links com https://"), note,
+            Caption("Horário"), time, Caption("Repetir nos dias"), ReminderRow(days), loop,
+            ReminderRow(ReminderButton("Salvar", Save), ReminderButton("Novo", () => { list.SelectedIndex = 0; LoadSelection(); }), remove)]);
+        return panel;
+    }
+
+    private static RichTextBox ReminderNote()
+    {
+        var note = new ThemedRichTextBox { SmoothTextRendering = true, Dock = DockStyle.Top, Height = 100, DetectUrls = true, BorderStyle = BorderStyle.FixedSingle };
+        note.LinkClicked += (_, e) =>
+        {
+            if (!Uri.TryCreate(e.LinkText, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")) return;
+            try { Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true }); }
+            catch (Exception ex) { MessageBox.Show(note, ex.Message, "Abrir link"); }
+        };
+        return note;
+    }
+
+    private static bool SaveReminders(AppSettings settings, Control owner)
+    {
+        try { settings.Save(); return true; }
+        catch (Exception ex)
+        {
+            MessageBox.Show(owner, "Não foi possível salvar. " + ex.Message, "Lembrete");
+            return false;
+        }
+    }
+
+    private TabPage BuildReminderSettings()
+    {
+        var tab = new TabPage("Lembretes") { BackColor = Surface };
+        tab.Controls.Add(ReminderPreferences(_settings, () => _activeAlert != null));
+        return tab;
+    }
+
+    internal static Control ReminderPreferences(AppSettings settings, Func<bool>? alertOpen = null)
+    {
+        var panel = ReminderPanel();
+        var minutes = new NumericUpDown { Minimum = 1, Maximum = 1440, Value = Math.Clamp(settings.SnoozeMinutes, 1, 1440), Width = 130 };
+        var sounds = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, Margin = new Padding(3, 3, 3, 14) };
+        for (int i = 1; i <= 10; i++) sounds.Items.Add($"Alarme do Windows {i:00}");
+        sounds.SelectedIndex = Math.Clamp(settings.ReminderSound, 0, 9);
+        var preview = new SoundPlayer();
+        panel.Disposed += (_, _) => preview.Dispose();
+        panel.Controls.AddRange([Caption("Soneca em minutos (1 a 1440)"), minutes, Caption("Som do lembrete"),
+            sounds, ReminderRow(ReminderButton("Ouvir", () =>
+            {
+                if (alertOpen?.Invoke() != true) PlayAlarm(preview, sounds.SelectedIndex, false);
+            }),
+                ReminderButton("Salvar", () =>
+                {
+                    var previous = (settings.SnoozeMinutes, settings.ReminderSound);
+                    settings.SnoozeMinutes = (int)minutes.Value;
+                    settings.ReminderSound = sounds.SelectedIndex;
+                    if (SaveReminders(settings, panel)) MessageBox.Show(panel, "Preferências salvas.", "Lembretes");
+                    else (settings.SnoozeMinutes, settings.ReminderSound) = previous;
+                }))]);
+        return panel;
+    }
+
+    private static void PlayAlarm(SoundPlayer player, int sound, bool loop)
+    {
+        try
+        {
+            player.SoundLocation = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                "Media", $"Alarm{sound + 1:00}.wav");
+            player.Load();
+            if (loop) player.PlayLooping(); else player.Play();
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error("Lembrete", ex.Message, ex);
+            SystemSounds.Exclamation.Play();
+        }
+    }
+
+    private void CheckReminders()
+    {
+        var now = DateTimeOffset.Now;
+        bool changed = false;
+        foreach (var reminder in _settings.Reminders) changed |= reminder.Check(now);
+        if (changed) SaveReminders(_settings, this);
+        if (_activeAlert != null || _settings.Reminders.FirstOrDefault(r => r.Pending) is not { } item) return;
+        var minutes = Math.Clamp(_settings.SnoozeMinutes, 1, 1440);
+        var alert = _activeAlert = ReminderAlert(item, minutes);
+        var player = new SoundPlayer();
+        alert.FormClosed += (_, _) =>
+        {
+            player.Stop();
+            player.Dispose();
+            item.Pending = false;
+            if (alert.DialogResult == DialogResult.Retry) item.SnoozeUtc = DateTime.UtcNow.AddMinutes(minutes);
+            SaveReminders(_settings, this);
+            _activeAlert = null;
+        };
+        alert.Shown += (_, _) => PlayAlarm(player, _settings.ReminderSound, item.Loop);
+        alert.Show();
+    }
+
+    internal static Form ReminderAlert(Reminder item, int minutes)
+    {
+        var alert = new DpiScaledForm
+        {
+            Text = "Lembrete • SupraKit", TopMost = true, StartPosition = FormStartPosition.CenterScreen,
+            ClientSize = new Size(480, 290), MinimumSize = new Size(410, 300), MaximizeBox = false
+        };
+        NativeTextSmoothing.AttachTree(alert);
+        var panel = ReminderPanel();
+        var note = ReminderNote();
+        note.ReadOnly = true;
+        note.Text = item.Note;
+        note.BackColor = Color.White;
+        var title = Caption(item.Name);
+        title.MaximumSize = new Size(320, 0);
+        title.UseMnemonic = false;
+        panel.Controls.AddRange([title, note, ReminderRow(
+            ReminderButton($"Soneca {minutes} min", () => { alert.DialogResult = DialogResult.Retry; alert.Close(); }),
+            ReminderButton("Dispensar", alert.Close))]);
+        alert.Controls.Add(panel);
+        return alert;
+    }
+}

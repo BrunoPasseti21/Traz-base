@@ -44,6 +44,7 @@ internal sealed partial class MainForm : DpiScaledForm
         (StartScreen.Transferir, "Buscar base"),
         (StartScreen.ConfigurarSic, "Configurar caminhos"),
         (StartScreen.CopiarSql, "Copiar SQL"),
+        (StartScreen.Lembrete, "Lembrete"),
         (StartScreen.Inicio, "Início"),
         (StartScreen.RedefinirBase, "Redefinir base"),
         (StartScreen.RestaurarBase, "Restaurar base"),
@@ -78,6 +79,7 @@ internal sealed partial class MainForm : DpiScaledForm
     private readonly PlainNavigationButton _arqSistNav = new() { Text = "", Image = SvgIconLoader.Load("SQL.svg"), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Dock = DockStyle.Top, Height = 50, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(29, 42, 61), BackColor = Color.White, Font = UiTypography.Body(12) };
     private readonly PlainNavigationButton _folderShortcutsNav = new() { Text = "", Image = SvgIconLoader.Load("Atalho.svg"), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Dock = DockStyle.Top, Height = 50, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(29, 42, 61), BackColor = Color.White, Font = UiTypography.Body(12) };
     private readonly PlainNavigationButton _copySqlNav = new() { Text = "", Image = SvgIconLoader.Load("Copiar-SQL.svg"), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Dock = DockStyle.Top, Height = 50, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(29, 42, 61), BackColor = Color.White, Font = UiTypography.Body(12) };
+    private readonly PlainNavigationButton _reminderNav = new() { Text = "", Image = SvgIconLoader.Load("Lembrete.svg"), ImageAlign = ContentAlignment.MiddleCenter, TextImageRelation = TextImageRelation.ImageBeforeText, Dock = DockStyle.Top, Height = 50, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(29, 42, 61), BackColor = Color.White, Font = UiTypography.Body(12) };
     private readonly Panel _menuFooter = new() { Dock = DockStyle.Bottom, Height = 70, Padding = new Padding(6, 4, 6, 6) };
     private readonly SmoothLabel _appVersionLabel = new() { Dock = DockStyle.Top, Height = 30, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.FromArgb(38, 50, 68), ForeColor = Color.FromArgb(190, 208, 230), Font = UiTypography.BodySemibold(9f) };
     private readonly SmoothLabel _creatorLabel = new() { Dock = DockStyle.Top, Height = 24, AutoEllipsis = true, Text = "Criado por Bruno Passeti", TextAlign = ContentAlignment.MiddleCenter, Font = UiTypography.Body(8.5f) };
@@ -292,6 +294,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _sidebarScroll.Controls.Add(_arqEmpNav);
         _sidebarScroll.Controls.Add(_settingsNav);
         _sidebarScroll.Controls.Add(CreateSidebarSeparator()); // grupo "Configurações"
+        _sidebarScroll.Controls.Add(_reminderNav);
         _sidebarScroll.Controls.Add(_copySqlNav); // abaixo de "Atalhos de pasta"
         _sidebarScroll.Controls.Add(_folderShortcutsNav);
         _sidebarScroll.Controls.Add(CreateSidebarSeparator()); // grupo "Atalhos de pasta"
@@ -321,6 +324,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqEmpView = BuildCommandView("Comandos ARQEMP", _arqEmpDatabase, _arqEmpEditor, _arqEmpOutput, "ARQEMP");
         _arqSistView = BuildCommandView("Comandos ARQSIST", _arqSistDatabase, _arqSistEditor, _arqSistOutput, "ARQSIST");
         _folderShortcutsView = BuildFolderShortcutsView();
+        _reminderView = BuildReminderView();
         _copySqlView = BuildCopySqlView();
         ThemeState.IsDark = _settings.DarkMode;
         // A base selecionada (.FDB) NÃO é persistida: fica apenas na sessão atual.
@@ -339,6 +343,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _contentHost.Controls.Add(_arqSistView);
         _contentHost.Controls.Add(_folderShortcutsView);
         _contentHost.Controls.Add(_copySqlView);
+        _contentHost.Controls.Add(_reminderView);
         _contentHost.Controls.Add(_transferView);
         _contentHost.Controls.Add(_homeView);
         Controls.Add(_shell);
@@ -579,6 +584,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _updateSicNav.Click += (_, _) => ShowUpdateSicView();
         _configureSicNav.Click += (_, _) => ShowConfigureSicView();
         _folderShortcutsNav.Click += (_, _) => ShowFolderShortcutsView();
+        _reminderNav.Click += (_, _) => ShowReminderView();
         _copySqlNav.Click += (_, _) => ShowCopySqlView();
         _updateSicButton.Click += async (_, _) => await UpdateSicAsync();
         _updateSicCancelButton.Click += (_, _) => _updateSicCancellation?.Cancel();
@@ -1162,6 +1168,7 @@ internal sealed partial class MainForm : DpiScaledForm
         tabs.TabPages.Add(generalPage);
         tabs.TabPages.Add(passwordsPage);
         tabs.TabPages.Add(vpnPage);
+        tabs.TabPages.Add(BuildReminderSettings());
         return tabs;
     }
 
@@ -2223,7 +2230,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _resetSl.Enabled = false;
         _resetButton.Enabled = false;
         _resetCancelButton.Visible = true;
-        foreach (var navigation in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav }) navigation.Enabled = false;
+        foreach (var navigation in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav, _reminderNav }) navigation.Enabled = false;
         _resetLog.Clear();
         var token = _resetCancellation.Token;
         try
@@ -2265,7 +2272,7 @@ internal sealed partial class MainForm : DpiScaledForm
             _resetSl.Enabled = true;
             _resetButton.Enabled = true;
             _resetCancelButton.Visible = false;
-            foreach (var navigation in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav }) navigation.Enabled = true;
+            foreach (var navigation in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav, _reminderNav }) navigation.Enabled = true;
         }
     }
 
@@ -2948,6 +2955,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistView.Visible = false;
         _folderShortcutsView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _transferNav.BackColor = Color.White;
         _changeBaseNav.BackColor = Color.White;
         _resetNav.BackColor = Color.White;
@@ -2978,6 +2986,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistView.Visible = false;
         _folderShortcutsView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _transferNav.BackColor = Color.White;
         _changeBaseNav.BackColor = Color.White;
         _resetNav.BackColor = Color.White;
@@ -3108,7 +3117,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _updateSicSingleDestinationBrowse.Enabled = false;
         _updateSicButton.Enabled = false;
         _updateSicCancelButton.Visible = true;
-        foreach (var navigation in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav }) navigation.Enabled = false;
+        foreach (var navigation in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav, _reminderNav }) navigation.Enabled = false;
         _updateSicLog.Clear();
         var token = _updateSicCancellation.Token;
         var failures = new List<(string File, string Reason)>();
@@ -3228,7 +3237,7 @@ internal sealed partial class MainForm : DpiScaledForm
             _updateSicSingleDestinationBrowse.Enabled = _updateSicSingleDestinationCheck.Checked;
             _updateSicButton.Enabled = true;
             _updateSicCancelButton.Visible = false;
-            foreach (var navigation in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav }) navigation.Enabled = true;
+            foreach (var navigation in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav, _reminderNav }) navigation.Enabled = true;
         }
     }
 
@@ -3392,6 +3401,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistView.Visible = false;
         _folderShortcutsView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _transferNav.BackColor = Color.White;
         _changeBaseNav.BackColor = Color.FromArgb(231, 240, 255);
         _resetNav.BackColor = Color.White;
@@ -3426,6 +3436,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistView.Visible = false;
         _folderShortcutsView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _resetRootLabel.Text = "Pasta local: " + (string.IsNullOrWhiteSpace(_settings.BasesRoot) ? "(não configurada)" : _settings.BasesRoot);
         _transferNav.BackColor = Color.White;
         _changeBaseNav.BackColor = Color.White;
@@ -3457,6 +3468,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistView.Visible = false;
         _folderShortcutsView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _transferNav.BackColor = Color.White;
         _changeBaseNav.BackColor = Color.White;
         _resetNav.BackColor = Color.White;
@@ -3802,6 +3814,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _configureSicNav.Text = expanded ? "Configurar caminhos" : "";
         _settingsNav.Text = expanded ? "Configuração" : "";
         _folderShortcutsNav.Text = expanded ? "Atalhos" : "";
+        _reminderNav.Text = expanded ? "Lembrete" : "";
         _copySqlNav.Text = expanded ? "Copiar SQL" : "";
         _arqEmpNav.Text = expanded ? "Comandos ARQEMP" : "";
         _arqSistNav.Text = expanded ? "Comandos ARQSIST" : "";
@@ -3810,7 +3823,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _menuToggle.Padding = expanded ? new Padding(18, 0, 4, 0) : Padding.Empty;
         _menuToggle.FlatAppearance.BorderSize = 0;
         _menuToggle.Font = UiTypography.Body(12f);
-        foreach (var button in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav })
+        foreach (var button in new[] { _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav, _reminderNav })
         {
             button.Font = UiTypography.Body(12f);
             button.ImageAlign = expanded ? ContentAlignment.MiddleLeft : ContentAlignment.MiddleCenter;
@@ -3831,6 +3844,7 @@ internal sealed partial class MainForm : DpiScaledForm
             case StartScreen.AtualizarSic: ShowUpdateSicView(); break;
             case StartScreen.ConfigurarSic: ShowConfigureSicView(); break;
             case StartScreen.Atalhos: ShowFolderShortcutsView(); break;
+            case StartScreen.Lembrete: ShowReminderView(); break;
             case StartScreen.CopiarSql: ShowCopySqlView(); break;
             case StartScreen.Transferir:
             case StartScreen.Configuracao:     // removido das opções — abre na Transferir
@@ -3929,6 +3943,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistView.Visible = false;
         _folderShortcutsView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _homeView.Visible = true;
         ResetHomeTicketHint();
         AcceptButton = _homeTicketButton; // Enter no campo dispara o botão Buscar
@@ -3950,6 +3965,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistView.Visible = false;
         _folderShortcutsView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _transferNav.BackColor = settings ? Color.White : Color.FromArgb(231, 240, 255);
         _changeBaseNav.BackColor = Color.White;
         _resetNav.BackColor = Color.White;
@@ -3981,6 +3997,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqSistView.Visible = !arqEmp;
         _folderShortcutsView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _transferNav.BackColor = Color.White;
         _changeBaseNav.BackColor = Color.White;
         _resetNav.BackColor = Color.White;
@@ -4008,6 +4025,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqEmpView.Visible = false;
         _arqSistView.Visible = false;
         _copySqlView.Visible = false;
+        _reminderView.Visible = false;
         _folderShortcutsView.Visible = true;
         _transferNav.BackColor = Color.White;
         _changeBaseNav.BackColor = Color.White;
@@ -4024,7 +4042,11 @@ internal sealed partial class MainForm : DpiScaledForm
         _folderShortcutName.Focus();
     }
 
-    private void ShowCopySqlView()
+    private void ShowCopySqlView() => ShowUtilityView(reminders: false);
+
+    private void ShowReminderView() => ShowUtilityView(reminders: true);
+
+    private void ShowUtilityView(bool reminders)
     {
         _homeView.Visible = false;
         _transferView.Visible = false;
@@ -4037,7 +4059,8 @@ internal sealed partial class MainForm : DpiScaledForm
         _arqEmpView.Visible = false;
         _arqSistView.Visible = false;
         _folderShortcutsView.Visible = false;
-        _copySqlView.Visible = true;
+        _copySqlView.Visible = !reminders;
+        _reminderView.Visible = reminders;
         _transferNav.BackColor = Color.White;
         _changeBaseNav.BackColor = Color.White;
         _resetNav.BackColor = Color.White;
@@ -4051,7 +4074,7 @@ internal sealed partial class MainForm : DpiScaledForm
         _copySqlNav.BackColor = Color.FromArgb(231, 240, 255);
         AcceptButton = null;
         ApplyNavigationColors();
-        _sqlShortcutTitle.Focus();
+        if (!reminders) _sqlShortcutTitle.Focus();
     }
 
     /// <summary>Rótulo de seção pequeno usado para agrupar blocos nas abas de configuração.</summary>
@@ -4670,7 +4693,7 @@ internal sealed partial class MainForm : DpiScaledForm
             else if (control is CheckBox checkBox) { checkBox.BackColor = Color.Transparent; checkBox.ForeColor = text; }
             else if (control is Button button)
             {
-                var isNavigation = button == _menuToggle || button == _homeNav || button == _transferNav || button == _changeBaseNav || button == _resetNav || button == _restoreNav || button == _updateSicNav || button == _configureSicNav || button == _settingsNav || button == _arqEmpNav || button == _arqSistNav || button == _folderShortcutsNav || button == _copySqlNav;
+                var isNavigation = button == _menuToggle || button == _homeNav || button == _transferNav || button == _changeBaseNav || button == _resetNav || button == _restoreNav || button == _updateSicNav || button == _configureSicNav || button == _settingsNav || button == _arqEmpNav || button == _arqSistNav || button == _folderShortcutsNav || button == _copySqlNav || button == _reminderNav;
                 var isSecondaryAction = button == _openBaseFolderButton || button == _cancel || button == _resetCancelButton || button == _restoreCancelButton || button == _updateSicCancelButton || button == _folderShortcutRemove || button == _sqlShortcutCopy || button == _sqlShortcutDelete || button == _tutorialButton;
                 button.ForeColor = isNavigation || isSecondaryAction ? text : Color.White;
                 if (isNavigation)
@@ -4708,7 +4731,7 @@ internal sealed partial class MainForm : DpiScaledForm
     {
         var inactive = _settings.DarkMode ? Color.FromArgb(28, 35, 47) : Color.White;
         var active = _settings.DarkMode ? Color.FromArgb(48, 67, 94) : Color.FromArgb(231, 240, 255);
-        foreach (var button in new[] { _menuToggle, _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav }) button.BackColor = inactive;
+        foreach (var button in new[] { _menuToggle, _homeNav, _transferNav, _changeBaseNav, _resetNav, _restoreNav, _updateSicNav, _configureSicNav, _settingsNav, _arqEmpNav, _arqSistNav, _folderShortcutsNav, _copySqlNav, _reminderNav }) button.BackColor = inactive;
         if (_homeView.Visible) _homeNav.BackColor = active;
         else if (_transferView.Visible) _transferNav.BackColor = active;
         else if (_changeBaseView.Visible) _changeBaseNav.BackColor = active;
@@ -4720,6 +4743,7 @@ internal sealed partial class MainForm : DpiScaledForm
         else if (_arqEmpView.Visible) _arqEmpNav.BackColor = active;
         else if (_arqSistView.Visible) _arqSistNav.BackColor = active;
         else if (_folderShortcutsView.Visible) _folderShortcutsNav.BackColor = active;
+        else if (_reminderView.Visible) _reminderNav.BackColor = active;
         else if (_copySqlView.Visible) _copySqlNav.BackColor = active;
     }
 
