@@ -98,7 +98,7 @@ internal static class ToastNotifier
               </visual>
               <actions>
                 <input id="minutes" type="selection" defaultInput="{minutes}">{choices}</input>
-                <action activationType="{(custom ? "foreground" : "system")}" arguments="snooze" hint-inputId="minutes" content="Soneca"/>
+                <action activationType="foreground" arguments="snooze" hint-inputId="minutes" content="Soneca"/>
                 <action activationType="{(custom ? "foreground" : "system")}" arguments="dismiss" content="Dispensar"/>
               </actions>
               {audio}
@@ -107,20 +107,20 @@ internal static class ToastNotifier
     }
 
     internal static bool TryShowReminder(Reminder item, int minutes, int sound, Action open, Action failed,
-        Action<int>? snooze = null, Action? stop = null)
+        Action<int> snooze, Action? stop = null)
     {
         try
         {
             var notifier = ToastNotificationManager.CreateToastNotifier(AppUserModelId);
             if (notifier.Setting != NotificationSetting.Enabled) return false;
             var xml = new XmlDocument();
-            xml.LoadXml(ReminderXml(item, minutes, sound, snooze != null));
+            xml.LoadXml(ReminderXml(item, minutes, sound, stop != null));
             var toast = new ToastNotification(xml);
             toast.Activated += (_, args) =>
             {
                 stop?.Invoke();
                 if (stop != null && args is ToastActivatedEventArgs { Arguments: "dismiss" }) return;
-                if (snooze != null && args is ToastActivatedEventArgs { Arguments: "snooze" } activation)
+                if (args is ToastActivatedEventArgs { Arguments: "snooze" } activation)
                 {
                     var selected = activation.UserInput.TryGetValue("minutes", out var value)
                         && int.TryParse(value as string, out int delay) ? delay : minutes;

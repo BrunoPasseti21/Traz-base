@@ -9,7 +9,6 @@ internal sealed partial class MainForm
     private Control _reminderView = null!;
     private Form? _activeAlert;
     private readonly Dictionary<Reminder, ReminderAudio> _playing = new();
-    private readonly HashSet<Reminder> _failedNotifications = [];
     private readonly System.Windows.Forms.Timer _reminderClock = new() { Interval = 1000 };
 
     private Control BuildReminderView()
@@ -304,7 +303,7 @@ internal sealed partial class MainForm
         bool changed = false;
         foreach (var reminder in _settings.Reminders) changed |= reminder.Check(now);
         var minutes = Math.Clamp(_settings.SnoozeMinutes, 1, 1440);
-        foreach (var reminder in _settings.Reminders.Where(r => r.Pending && !_failedNotifications.Contains(r)))
+        foreach (var reminder in _settings.Reminders.Where(r => r.Pending && !r.ShowWindow))
         {
             var path = CustomSound;
             var audio = path == null ? null : new ReminderAudio();
@@ -319,7 +318,7 @@ internal sealed partial class MainForm
             void Snooze(int delay) => DispatchReminder(() =>
             {
                 if (!_settings.Reminders.Contains(reminder)) return;
-                reminder.SnoozeUtc = DateTime.UtcNow.AddMinutes(delay);
+                reminder.Snooze(DateTimeOffset.Now, delay);
                 SaveReminders(_settings, this);
             });
             if (ToastNotifier.TryShowReminder(reminder, minutes, Math.Clamp(_settings.ReminderSound, 0, 9),
@@ -328,9 +327,9 @@ internal sealed partial class MainForm
                 {
                     if (!_settings.Reminders.Contains(reminder)) return;
                     reminder.Pending = true;
-                    _failedNotifications.Add(reminder);
+                    reminder.ShowWindow = true;
                     SaveReminders(_settings, this);
-                }), audio == null ? null : Snooze, audio == null ? null : Stop))
+                }), Snooze, audio == null ? null : Stop))
             {
                 if (audio != null)
                 {
@@ -345,11 +344,12 @@ internal sealed partial class MainForm
                 reminder.Pending = false;
                 changed = true;
             }
-            else _failedNotifications.Add(reminder);
+            else reminder.ShowWindow = true;
         }
         if (changed) SaveReminders(_settings, this);
-        if (_activeAlert != null || _failedNotifications.FirstOrDefault() is not { } item) return;
-        var alert = _activeAlert = ReminderAlert(item, minutes);
+        if (_activeAlert != null || _settings.Reminders.FirstOrDefault(r => r.Pending && r.ShowWindow) is not { } item) return;
+        var delay = item.SnoozeMinutes ?? minutes;
+        var alert = _activeAlert = ReminderAlert(item, delay);
         var player = new SoundPlayer();
         var local = new ReminderAudio();
         alert.FormClosed += (_, _) =>
@@ -357,9 +357,9 @@ internal sealed partial class MainForm
             local.Dispose();
             player.Stop();
             player.Dispose();
-            _failedNotifications.Remove(item);
+            item.ShowWindow = false;
             item.Pending = false;
-            if (alert.DialogResult == DialogResult.Retry) item.SnoozeUtc = DateTime.UtcNow.AddMinutes(minutes);
+            if (alert.DialogResult == DialogResult.Retry) item.Snooze(DateTimeOffset.Now, delay);
             SaveReminders(_settings, this);
             _activeAlert = null;
         };

@@ -58,6 +58,40 @@ public sealed class ReminderTests
         Assert.IsTrue(copy.Check(now.AddDays(7)));
     }
 
+    [STATestMethod]
+    public void RepeatedSnoozeRestoresMessageAndDelayUntilDismissed()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 23, 59, 0, TimeSpan.FromHours(-3));
+        var item = new Reminder { Name = "Reunião", Note = "🔔 Receba\nhttps://example.org", OnceAt = now.DateTime };
+        Assert.IsTrue(item.Check(now));
+        Assert.IsFalse(item.ShowWindow);
+        for (int i = 0; i < 3; i++)
+        {
+            item.Snooze(now, 7);
+            now = now.AddMinutes(7);
+            Assert.IsFalse(item.Check(now.AddSeconds(-1)));
+            Assert.IsTrue(item.Check(now));
+            item = JsonSerializer.Deserialize<Reminder>(JsonSerializer.Serialize(item))!;
+            Assert.IsTrue(item.Pending && item.ShowWindow);
+            Assert.AreEqual(7, item.SnoozeMinutes);
+            using var form = MainForm.ReminderAlert(item, item.SnoozeMinutes ?? 5);
+            form.StartPosition = FormStartPosition.Manual;
+            form.Location = new Point(-10000, -10000);
+            form.ShowInTaskbar = false;
+            form.Show();
+            var panel = form.Controls[0];
+            Assert.AreEqual(item.Name, panel.Controls.OfType<Label>().Single().Text);
+            Assert.AreEqual(item.Note, panel.Controls.OfType<RichTextBox>().Single().Text);
+            var actions = panel.Controls.OfType<FlowLayoutPanel>().Single();
+            Assert.IsTrue(actions.Bottom <= panel.ClientSize.Height);
+            var button = actions.Controls.OfType<Button>().Single(b => b.Text == (i == 2 ? "Dispensar" : "Soneca 7 min"));
+            button.PerformClick();
+            Assert.AreEqual(i != 2, form.DialogResult == DialogResult.Retry);
+        }
+        Assert.IsFalse(item.Check(now.AddMinutes(7)));
+        Assert.IsFalse(item.Check(now.AddDays(1)));
+    }
+
     [TestMethod]
     public void CustomAudioUsesSilentNotificationAndAppSnooze()
     {
@@ -71,7 +105,7 @@ public sealed class ReminderTests
     }
 
     [TestMethod]
-    public void WindowsReminderUsesSystemActionsAndConfiguredSound()
+    public void WindowsReminderUsesAppSnoozeAndConfiguredSound()
     {
         var item = new Reminder { Name = "Reunião & café", Note = "🔔 <receba> https://example.org/?a=1&b=2", Loop = true };
         var xml = new Windows.Data.Xml.Dom.XmlDocument();
@@ -80,7 +114,7 @@ public sealed class ReminderTests
         Assert.AreEqual(item.Note, xml.SelectSingleNode("//text[2]").InnerText);
         Assert.AreEqual("17", xml.SelectSingleNode("//input/@defaultInput").NodeValue);
         Assert.IsNotNull(xml.SelectSingleNode("//selection[@id='17']"));
-        Assert.IsNotNull(xml.SelectSingleNode("//action[@activationType='system' and @arguments='snooze' and @hint-inputId='minutes']"));
+        Assert.IsNotNull(xml.SelectSingleNode("//action[@activationType='foreground' and @arguments='snooze' and @hint-inputId='minutes']"));
         Assert.IsNotNull(xml.SelectSingleNode("//action[@activationType='system' and @arguments='dismiss']"));
         Assert.IsNotNull(xml.SelectSingleNode("//audio[@loop='true' and @src='ms-winsoundevent:Notification.Looping.Alarm10']"));
         item.Loop = false;
