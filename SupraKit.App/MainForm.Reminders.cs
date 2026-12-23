@@ -346,8 +346,11 @@ internal sealed partial class MainForm
         if (changed) SaveReminders(_settings, this);
         if (_activeAlert != null || _settings.Reminders.FirstOrDefault(r => r.Pending) is not { } item) return;
         var delay = Math.Clamp(item.SnoozeMinutes ?? _settings.SnoozeMinutes, 1, 1440);
-        var alert = _activeAlert = ReminderAlert(item, delay);
-        BindReminderNotification(alert, item, delay, ToastNotifier.TryShowReminder);
+        var alert = _activeAlert = ReminderAlert(item);
+        BindReminderNotification(alert, item, delay, ToastNotifier.TryShowReminder, DispatchReminder, () =>
+        {
+            if (_settings.Reminders.Contains(item)) SaveReminders(_settings, this);
+        });
         var player = new SoundPlayer();
         var local = new ReminderAudio();
         alert.Disposed += (_, _) =>
@@ -356,11 +359,7 @@ internal sealed partial class MainForm
             player.Stop();
             player.Dispose();
         };
-        alert.FormClosed += (_, _) =>
-        {
-            SaveReminders(_settings, this);
-            _activeAlert = null;
-        };
+        alert.FormClosed += (_, _) => _activeAlert = null;
         alert.Shown += (_, _) =>
         {
             if (CustomSound is { } path)
@@ -374,41 +373,34 @@ internal sealed partial class MainForm
     }
 
     internal static void BindReminderNotification(Form alert, Reminder item, int minutes,
-        Func<Reminder, int, Action, Action<int?>, Action?> notify)
+        Func<Reminder, int, Action, Action<int?>, Action?> notify, Action<Action> dispatch, Action save)
     {
+        bool handled = false;
+        var trigger = item.LastTrigger;
         Action? hide = null;
-        bool closed = false;
-        void Dispatch(Action action)
-        {
-            try
-            {
-                if (alert.IsHandleCreated) alert.BeginInvoke(() => { if (!closed && !alert.IsDisposed) action(); });
-            }
-            catch (InvalidOperationException) when (!alert.IsHandleCreated) { }
-        }
         alert.Shown += (_, _) =>
         {
-            hide = notify(item, minutes, () => Dispatch(() =>
+            hide = notify(item, minutes, () => dispatch(() =>
             {
+                if (alert.IsDisposed) return;
                 if (alert.WindowState == FormWindowState.Minimized) alert.WindowState = FormWindowState.Normal;
                 alert.Activate();
-            }), delay => Dispatch(() =>
+            }), delay => dispatch(() =>
             {
-                if (delay.HasValue)
-                {
-                    minutes = delay.Value;
-                    alert.DialogResult = DialogResult.Retry;
-                }
-                alert.Close();
+                if (handled || item.LastTrigger != trigger) return;
+                handled = true;
+                if (delay.HasValue) item.Snooze(DateTimeOffset.Now, delay.Value);
+                if (!alert.IsDisposed) alert.Close();
+                else if (delay.HasValue) save();
+                hide?.Invoke();
+                hide = null;
             }));
         };
         alert.FormClosed += (_, _) =>
         {
-            closed = true;
             item.Pending = false;
-            if (alert.DialogResult == DialogResult.Retry) item.Snooze(DateTimeOffset.Now, minutes);
+            save();
         };
-        alert.Disposed += (_, _) => hide?.Invoke();
     }
 
     private void DispatchReminder(Action callback)
@@ -420,12 +412,13 @@ internal sealed partial class MainForm
         catch (InvalidOperationException) when (Disposing || IsDisposed || !IsHandleCreated) { }
     }
 
-    internal static Form ReminderAlert(Reminder item, int minutes, bool details = false)
+    internal static Form ReminderAlert(Reminder item)
     {
         var icon = new Icon(Path.Combine(AppContext.BaseDirectory, "Imagens", "icone", "icone_supra.ico"));
         var alert = new DpiScaledForm
         {
-            Text = "Lembrete • SupraKit", Icon = icon, TopMost = true, StartPosition = FormStartPosition.CenterScreen,
+            Text = "Lembrete • SupraKit", Icon = icon, TopMost = true, StartPosition = FormStartPosition.Manual,
+            Location = Screen.PrimaryScreen?.WorkingArea.Location ?? Point.Empty,
             ClientSize = new Size(480, 220), FormBorderStyle = FormBorderStyle.FixedSingle, MaximizeBox = false
         };
         alert.Disposed += (_, _) => icon.Dispose();
@@ -442,9 +435,10 @@ internal sealed partial class MainForm
         title.ForeColor = dark ? Color.FromArgb(232, 237, 245) : Ink;
         title.Margin = new Padding(3, 0, 3, 4);
         title.UseMnemonic = false;
-        var actions = details ? ReminderRow(ReminderButton("Fechar", alert.Close)) : ReminderRow(
-            ReminderButton($"Soneca {minutes} min", () => { alert.DialogResult = DialogResult.Retry; alert.Close(); }),
-            ReminderButton("Dispensar", alert.Close));
+        var ok = ReminderButton("OK", alert.Close);
+        alert.AcceptButton = ok;
+        alert.CancelButton = ok;
+        var actions = ReminderRow(ok);
         panel.AutoScroll = false;
         panel.RowCount = 3;
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -475,7 +469,17 @@ internal sealed partial class MainForm
             int limit = Math.Max(fixedHeight, workingArea.Height * 3 / 4);
             alert.ClientSize = new Size(width, Math.Min(fixedHeight + noteHeight, limit));
         }
-        alert.Load += (_, _) => Fit();
+        alert.Load += (_, _) =>
+        {
+            Fit();
+            var area = Screen.FromControl(alert).WorkingArea;
+            if (!area.IntersectsWith(alert.Bounds)) return;
+            int space = area.Width - alert.Width;
+            int reserved = alert.LogicalToDeviceUnits(400);
+            int left = space >= reserved ? Math.Min(space / 2, space - reserved) : space / 2;
+            alert.Location = new Point(area.Left + Math.Clamp(left, 0, Math.Max(0, space)),
+                area.Top + Math.Max(0, (area.Height - alert.Height) / 2));
+        };
         alert.DpiChanged += (_, _) => alert.BeginInvoke(Fit);
         alert.Shown += (_, _) =>
         {

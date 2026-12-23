@@ -108,7 +108,7 @@ public sealed class ReminderTests
         {
             Assert.IsTrue(item.Check(now));
             int minutes = item.SnoozeMinutes ?? 5;
-            using var form = MainForm.ReminderAlert(item, minutes);
+            using var form = MainForm.ReminderAlert(item);
             form.StartPosition = FormStartPosition.Manual;
             form.Location = new Point(-10000, -10000);
             form.ShowInTaskbar = false;
@@ -120,14 +120,20 @@ public sealed class ReminderTests
                 Assert.AreEqual(round == 0 ? 5 : 10, interval);
                 close = finish;
                 return () => hidden = true;
-            });
+            }, action => action(), () => { });
             form.Show();
             Application.DoEvents();
             Assert.IsTrue(form.Visible && form.TopMost);
             Assert.IsNotNull(close);
             if (round == 1)
-                form.Controls[0].Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<Button>().First().PerformClick();
-            else close(round == 0 ? 10 : null);
+            {
+                var ok = form.Controls[0].Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<Button>().Single();
+                Assert.AreEqual("OK", ok.Text);
+                ok.PerformClick();
+                Assert.IsTrue(form.IsDisposed);
+                Assert.IsFalse(hidden);
+            }
+            close(round < 2 ? 10 : null);
             Application.DoEvents();
             Assert.IsTrue(hidden && form.IsDisposed);
             Assert.IsFalse(item.Pending);
@@ -156,7 +162,7 @@ public sealed class ReminderTests
             item = JsonSerializer.Deserialize<Reminder>(JsonSerializer.Serialize(item))!;
             Assert.IsTrue(item.Pending);
             Assert.AreEqual(7, item.SnoozeMinutes);
-            using var form = MainForm.ReminderAlert(item, item.SnoozeMinutes ?? 5);
+            using var form = MainForm.ReminderAlert(item);
             form.StartPosition = FormStartPosition.Manual;
             form.Location = new Point(-10000, -10000);
             form.ShowInTaskbar = false;
@@ -166,9 +172,10 @@ public sealed class ReminderTests
             Assert.AreEqual(item.Note, panel.Controls.OfType<RichTextBox>().Single().Text);
             var actions = panel.Controls.OfType<FlowLayoutPanel>().Single();
             Assert.IsTrue(actions.Bottom <= panel.ClientSize.Height);
-            var button = actions.Controls.OfType<Button>().Single(b => b.Text == (i == 2 ? "Dispensar" : "Soneca 7 min"));
+            var button = actions.Controls.OfType<Button>().Single();
+            Assert.AreEqual("OK", button.Text);
             button.PerformClick();
-            Assert.AreEqual(i != 2, form.DialogResult == DialogResult.Retry);
+            Assert.IsTrue(form.IsDisposed);
         }
         Assert.IsFalse(item.Check(now.AddMinutes(7)));
         Assert.IsFalse(item.Check(now.AddDays(1)));
@@ -211,11 +218,13 @@ public sealed class ReminderTests
         int last = 0;
         foreach (string text in new[] { "", "Olá", "🔔 Receba\nhttps://example.org/" + new string('a', 85), new string('x', 8000) })
         {
-            using var form = MainForm.ReminderAlert(new Reminder { Name = "Avisar o Laerte", Note = text }, 5, true);
-            form.StartPosition = FormStartPosition.Manual;
-            form.Location = new Point(-10000, -10000);
+            using var form = MainForm.ReminderAlert(new Reminder { Name = "Avisar o Laerte", Note = text });
+            Assert.AreEqual(FormStartPosition.Manual, form.StartPosition);
+            Assert.AreEqual(Screen.PrimaryScreen?.WorkingArea.Location ?? Point.Empty, form.Location);
+            form.Opacity = 0;
             form.ShowInTaskbar = false;
             form.Show();
+            Assert.IsTrue(Screen.FromControl(form).Primary);
             Assert.IsTrue(form.TopMost);
             Assert.IsNotNull(form.Icon);
             var panel = form.Controls[0];
@@ -227,16 +236,15 @@ public sealed class ReminderTests
     }
 
     [STATestMethod]
-    public void ReminderAlertAndDetailsUseContrastingThemeColors()
+    public void ReminderAlertUsesContrastingThemeColors()
     {
         var previous = ThemeState.IsDark;
         try
         {
             foreach (bool dark in new[] { true, false })
-            foreach (bool details in new[] { true, false })
             {
                 ThemeState.IsDark = dark;
-                using var form = MainForm.ReminderAlert(new Reminder { Name = "Reunião", Note = "🔔 Receba\nhttps://example.org/?agenda=1&dia=2" }, 5, details);
+                using var form = MainForm.ReminderAlert(new Reminder { Name = "Reunião", Note = "🔔 Receba\nhttps://example.org/?agenda=1&dia=2" });
                 var panel = form.Controls[0];
                 var title = panel.Controls.OfType<Label>().Single();
                 var note = panel.Controls.OfType<RichTextBox>().Single();
@@ -255,7 +263,7 @@ public sealed class ReminderTests
         var settings = new AppSettings { Reminders = [new Reminder { Name = "Reunião", Note = "📅 https://example.org", Days = [DayOfWeek.Monday] }] };
         foreach (float scale in new[] { 1f, 1.25f, 1.5f })
         {
-            using var alert = MainForm.ReminderAlert(new Reminder { Name = "Reunião", Note = "🔔 https://example.org" }, 1440);
+            using var alert = MainForm.ReminderAlert(new Reminder { Name = "Reunião", Note = "🔔 https://example.org" });
             foreach (var view in new[] { MainForm.ReminderEditor(settings), MainForm.ReminderPreferences(settings), alert.Controls[0] })
             {
                 using var host = new Panel { Size = new Size(view.Parent == alert ? 380 : 620, view.Parent == alert ? 250 : 530) };
