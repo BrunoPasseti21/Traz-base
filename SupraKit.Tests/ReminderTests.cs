@@ -134,6 +134,15 @@ public sealed class ReminderTests
                 using var bitmap = new Bitmap(host.Width, host.Height);
                 host.DrawToBitmap(bitmap, host.ClientRectangle);
                 Verify(view);
+                if (view.Controls.OfType<NumericUpDown>().Any())
+                {
+                    var sounds = view.Controls.OfType<ComboBox>().Single();
+                    foreach (string sound in sounds.Items)
+                    {
+                        int required = TextRenderer.MeasureText(sound, sounds.Font).Width + SystemInformation.VerticalScrollBarWidth;
+                        Assert.IsTrue(sounds.Width >= required && sounds.DropDownWidth >= required, sound);
+                    }
+                }
                 if (view.Controls.OfType<MaskedTextBox>().SingleOrDefault() is { } time)
                 {
                     Assert.AreEqual("00:00", time.Text);

@@ -200,6 +200,16 @@ internal sealed partial class MainForm
         var minutes = new NumericUpDown { Minimum = 1, Maximum = 1440, Value = Math.Clamp(settings.SnoozeMinutes, 1, 1440), Width = 130 };
         var sounds = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, Margin = new Padding(3, 3, 3, 14) };
         for (int i = 1; i <= 10; i++) sounds.Items.Add($"Alarme do Windows {i:00}");
+        void FitSoundNames()
+        {
+            var longest = sounds.Items.Cast<string>().Max(name => TextRenderer.MeasureText(name, sounds.Font).Width);
+            var width = longest + SystemInformation.VerticalScrollBarWidth + sounds.LogicalToDeviceUnits(16);
+            sounds.MinimumSize = new Size(width, 0);
+            sounds.DropDownWidth = Math.Max(sounds.Width, width);
+        }
+        sounds.FontChanged += (_, _) => FitSoundNames();
+        sounds.DpiChangedAfterParent += (_, _) => FitSoundNames();
+        sounds.HandleCreated += (_, _) => FitSoundNames();
         sounds.SelectedIndex = Math.Clamp(settings.ReminderSound, 0, 9);
         var preview = new SoundPlayer();
         panel.Disposed += (_, _) => preview.Dispose();
