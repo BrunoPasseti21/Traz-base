@@ -491,6 +491,9 @@ internal sealed class PlainNavigationButton : Button
 
 internal sealed class ThemedListView : ListView, IThemedScrollingControl
 {
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal ListViewItem? HighlightedItem { get; set; }
+
     public ThemedListView()
     {
         OwnerDraw = true;
@@ -514,7 +517,17 @@ internal sealed class ThemedListView : ListView, IThemedScrollingControl
     protected override void OnDrawItem(DrawListViewItemEventArgs e)
     {
         if (View == View.Details) return; // cada coluna é pintada em OnDrawSubItem
-        DrawSmoothItem(e.Graphics, e.Bounds, e.Item.Text, e.Item.Font, e.Item.Selected, e.Item.ForeColor, e.Item.BackColor);
+        if (e.Item == HighlightedItem)
+        {
+            var dark = ThemeState.IsDark;
+            var fill = e.Item.Selected
+                ? (dark ? Color.FromArgb(18, 107, 78) : Color.FromArgb(137, 222, 178))
+                : (dark ? Color.FromArgb(24, 71, 58) : Color.FromArgb(209, 250, 229));
+            DrawSmoothItem(e.Graphics, e.Bounds, e.Item.Text, e.Item.Font, false,
+                dark ? Color.White : Color.FromArgb(6, 78, 59), fill);
+        }
+        else
+            DrawSmoothItem(e.Graphics, e.Bounds, e.Item.Text, e.Item.Font, e.Item.Selected, e.Item.ForeColor, e.Item.BackColor);
         if (e.Item.Focused && Focused) e.DrawFocusRectangle();
     }
 

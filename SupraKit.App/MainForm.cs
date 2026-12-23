@@ -1780,6 +1780,8 @@ internal sealed partial class MainForm : DpiScaledForm
         };
         _baseFoldersRootLabel.Dock = DockStyle.Fill;
         rootRow.Controls.Add(_baseFoldersRootLabel);
+        rootRow.Controls.Add(_changeFilter);
+        _changeFilter.TextChanged += (_, _) => PopulateFolders(_baseFolders, _changeFilter.Text);
         rootRow.Controls.Add(_baseSort);
         page.Controls.Add(rootRow, 0, 1);
 
@@ -1831,7 +1833,11 @@ internal sealed partial class MainForm : DpiScaledForm
             "• Atualiza o Registro.\r\n" +
             "• A redefinição não copia nem substitui a pasta inteira da base."), 0, 0);
 
-        page.Controls.Add(_resetBaseFoldersRootLabel, 0, 1);
+        var rootRow = new Panel { Dock = DockStyle.Fill };
+        rootRow.Controls.Add(_resetBaseFoldersRootLabel);
+        rootRow.Controls.Add(_resetFilter);
+        _resetFilter.TextChanged += (_, _) => PopulateFolders(_resetBaseFolders, _resetFilter.Text);
+        page.Controls.Add(rootRow, 0, 1);
         var listCard = Card();
         _resetBaseListCard = listCard;
         _resetBaseFolders.Font = UiTypography.Body(11f);
@@ -1955,29 +1961,74 @@ internal sealed partial class MainForm : DpiScaledForm
         if (dialog.ShowDialog(this) == DialogResult.OK) _restoreFolder.Text = dialog.SelectedPath;
     }
 
+    private string[] _folderPaths = [];
+    private string? _activeFolder;
+
+    private readonly UnthemedTextBox _changeFilter = CreateFolderFilter();
+    private readonly UnthemedTextBox _resetFilter = CreateFolderFilter();
+
+    private static UnthemedTextBox CreateFolderFilter() =>
+        new() { Dock = DockStyle.Right, Width = 180, PlaceholderText = "Filtrar por nome ou SL" };
+
+    internal static IEnumerable<string> FilterFolders(IEnumerable<string> paths, string text)
+    {
+        var term = text.Trim();
+        return paths.Where(path => Path.GetFileName(path).Contains(term, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private void PopulateFolders(ThemedListView list, string text)
+    {
+        var selected = list.SelectedItems.Count > 0 ? list.SelectedItems[0].Tag as string : null;
+        list.BeginUpdate();
+        try
+        {
+            list.Items.Clear();
+            list.HighlightedItem = null;
+            if (list == _baseFolders) _selectedBasePath.Clear();
+            else if (selected != null) _resetSl.Clear();
+            foreach (var folder in FilterFolders(_folderPaths, text))
+            {
+                var item = list.Items.Add(new ListViewItem(Path.GetFileName(folder)) { Tag = folder });
+                if (folder == _activeFolder) list.HighlightedItem = item;
+                if (folder == selected) item.Selected = true;
+            }
+        }
+        finally { list.EndUpdate(); }
+    }
+
+    private void RefreshActiveFolder()
+    {
+        var path = FindRegistryBasePath();
+        _activeFolder = path == null ? null : _folderPaths.FirstOrDefault(folder => BaseMatchesRegistry(folder, path));
+        foreach (var list in new[] { _baseFolders, _resetBaseFolders })
+        {
+            list.HighlightedItem = list.Items.Cast<ListViewItem>().FirstOrDefault(item => item.Tag as string == _activeFolder);
+            list.Invalidate();
+        }
+    }
+
     private void RefreshBaseFolders()
     {
-        _baseFolders.Items.Clear();
-        _resetBaseFolders.Items.Clear();
+        _folderPaths = [];
         _restoreBaseFolders.Items.Clear();
         var root = _settings.BasesRoot?.Trim();
         var rootText = "Pastas encontradas em: " + (string.IsNullOrWhiteSpace(root) ? "(pasta local não configurada)" : root);
         _baseFoldersRootLabel.Text = rootText;
         _resetBaseFoldersRootLabel.Text = rootText;
         _restoreBaseFoldersRootLabel.Text = rootText;
-        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return;
-
-        var directories = Directory.GetDirectories(root);
+        var directories = Directory.Exists(root) ? Directory.GetDirectories(root) : Array.Empty<string>();
         IEnumerable<string> ordered = _settings.ChangeBaseSortOrder == BaseFolderSortOrder.DataModificacao
             ? directories.OrderByDescending(GetFolderLastWriteTimeSafe)
                          .ThenBy(folder => Path.GetFileName(folder), StringComparer.CurrentCultureIgnoreCase)
             : directories.OrderBy(folder => Path.GetFileName(folder), StringComparer.CurrentCultureIgnoreCase);
 
-        foreach (var folder in ordered)
+        _folderPaths = ordered.ToArray();
+        PopulateFolders(_baseFolders, _changeFilter.Text);
+        PopulateFolders(_resetBaseFolders, _resetFilter.Text);
+        RefreshActiveFolder();
+        foreach (var folder in _folderPaths)
         {
             var name = Path.GetFileName(folder);
-            _baseFolders.Items.Add(new ListViewItem(name) { Tag = folder });
-            _resetBaseFolders.Items.Add(new ListViewItem(name) { Tag = folder });
             _restoreBaseFolders.Items.Add(new ListViewItem(name) { Tag = folder });
         }
 
@@ -2012,13 +2063,14 @@ internal sealed partial class MainForm : DpiScaledForm
         catch { return null; }
     }
 
-    private static bool BaseMatchesRegistry(string folder, string normalizedRegistryPath)
+    internal static bool BaseMatchesRegistry(string folder, string normalizedRegistryPath)
     {
         try
         {
             var full = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             if (string.Equals(full, normalizedRegistryPath, StringComparison.OrdinalIgnoreCase)) return true;
             // Estrutura multi-base: o Registro aponta para uma pasta ARQ## dentro da base; a base que a contém corresponde.
+            if (!string.Equals(Path.GetDirectoryName(normalizedRegistryPath), full, StringComparison.OrdinalIgnoreCase)) return false;
             foreach (var sub in MultiBaseOperationRules.FindDatabaseFolders(full))
             {
                 var subPath = Path.GetFullPath(sub.DirectoryPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -6730,6 +6782,7 @@ internal sealed partial class MainForm : DpiScaledForm
         var baseCount = Math.Clamp(_settings.BaseCount, 1, 99);
         for (var number = 1; number <= baseCount; number++)
             key.SetValue("BASE" + number, basePath, RegistryValueKind.String);
+        RefreshActiveFolder();
         WriteOperationLog(operationLog, $"{baseCount} base(s) configurada(s): BASE1…BASE{baseCount} = {basePath}");
         var empresaPath = GetEmpresaRegistryPath(basePath, operationLog);
         key.SetValue("EMPRESA", empresaPath, RegistryValueKind.String);
@@ -6751,6 +6804,7 @@ internal sealed partial class MainForm : DpiScaledForm
             key.SetValue(name, value, RegistryValueKind.String);
             WriteOperationLog(operationLog, $"{name} = {value}");
         }
+        RefreshActiveFolder();
         foreach (var name in MultiBaseOperationRules.GetBaseKeyDeletions(root))
         {
             if (key.GetValue(name) is not null)
