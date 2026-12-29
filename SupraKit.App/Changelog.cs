@@ -4,6 +4,14 @@ internal static class Changelog
 {
     private static readonly IReadOnlyDictionary<string, string[]> Notes = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
+        ["1.0.7"] =
+        [
+            "Lembretes únicos ou semanais com som personalizável, notificação do Windows, janela de aviso e soneca.",
+            "Filtros nas listas de pastas e destaque da base ativa do SIC nas telas Trocar base e Redefinir.",
+            "Solicitações processadas em sequência, com desconexão da VPN aberta pelo SupraKit após cada cópia.",
+            "Edição e cópia de células na tela de atualização do SIC.",
+            "A janela e o menu preservam suas dimensões ao alternar entre monitores com escalas diferentes.",
+        ],
         ["1.0.6"] =
         [
             "Reconstrução r3: corrigida a compressão do logo e do card Buscar chamado na tela Início durante a montagem inicial da janela.",
